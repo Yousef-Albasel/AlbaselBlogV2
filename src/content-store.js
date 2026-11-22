@@ -1,6 +1,7 @@
 const fs = require('fs-extra');
 const path = require('path');
 const matter = require('gray-matter');
+const { parseFrontmatter } = require('./security');
 
 function fail(status, message) {
   throw Object.assign(new Error(message), { status });
@@ -67,7 +68,7 @@ function createContentStore(projectDir) {
     const content = await fs.readFile(full, 'utf8');
     const stats = await fs.stat(full);
     let parsed = { data: {}, content };
-    try { parsed = matter(content); } catch { /* Keep malformed frontmatter editable. */ }
+    try { parsed = parseFrontmatter(content); } catch { /* Keep malformed frontmatter editable. */ }
     return { content, frontMatter: parsed.data, markdownContent: parsed.content,
       lastModified: stats.mtime.toISOString(), size: stats.size };
   }

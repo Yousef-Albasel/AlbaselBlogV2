@@ -1,12 +1,12 @@
 const fs = require('fs-extra');
 const path = require('path');
-const matter = require('gray-matter');
+const { parseFrontmatter } = require('./security');
 const renderMarkdown = require('./markdown');
 
 const folderSlug = relative => relative.split('/').map(part => part.toLowerCase().replace(/\s+/g, '-')).join('/');
 
 async function readDocument(fullPath, slug, layout) {
-  const { data, content } = matter(await fs.readFile(fullPath, 'utf8'));
+  const { data, content } = parseFrontmatter(await fs.readFile(fullPath, 'utf8'));
   return {
     title: path.posix.basename(slug), description: '', category: '', image: '',
     date: new Date().toISOString().slice(0, 10), layout, order: 0,

@@ -1,5 +1,7 @@
 const MarkdownIt = require('markdown-it');
 const hljs = require('highlight.js');
+const katex = require('katex');
+const texmath = require('markdown-it-texmath');
 
 const md = MarkdownIt({
   html: true,
@@ -18,11 +20,22 @@ const md = MarkdownIt({
   }
 });
 
+md.use(texmath, {
+  engine: katex, delimiters: 'dollars',
+  katexOptions: { throwOnError: false, trust: false, strict: 'ignore' },
+});
+
 // Override fence renderer to handle glsl-canvas blocks
 const defaultFenceRenderer = md.renderer.rules.fence.bind(md.renderer.rules);
 md.renderer.rules.fence = function(tokens, idx, options, env, self) {
   const token = tokens[idx];
   const info = token.info ? token.info.trim() : '';
+
+  if (['math', 'latex', 'tex'].includes(info)) {
+    return katex.renderToString(token.content, {
+      displayMode: true, throwOnError: false, trust: false, strict: 'ignore',
+    });
+  }
 
   if (info === 'glsl-canvas') {
     env.hasShaders = true;
@@ -39,9 +52,9 @@ md.renderer.rules.fence = function(tokens, idx, options, env, self) {
       + '<button class="shader-pause-btn" title="Pause">&#9208;</button>'
       + '<div class="shader-status"><span class="shader-status-dot"></span><span class="shader-status-text">Running</span></div>'
       + '</div>'
-      + '<script type="x-shader/x-fragment" class="shader-source">'
-      + code
-      + '<\/script>'
+      + '<pre hidden class="shader-source">'
+      + md.utils.escapeHtml(code)
+      + '</pre>'
       + '</div>\n';
   }
 

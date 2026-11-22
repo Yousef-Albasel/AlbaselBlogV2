@@ -3,12 +3,13 @@ const path = require('path');
 const { processMarkdownFiles, processPages } = require('./site-content');
 
 const nunjucks = require('nunjucks');
+const { templateName: validateTemplate, categorySlug } = require('./security');
 
 
 // Get the theme directory based on config
 function getThemeDir(projectDir, themeName) {
     const themesDir = path.join(projectDir, 'themes');
-    const themeDir = path.join(themesDir, themeName);
+    const themeDir = path.join(themesDir, validateTemplate(themeName));
     
     // Fallback to 'layout' directory if theme doesn't exist (backward compatibility)
     if (!fs.existsSync(themeDir)) {
@@ -24,72 +25,68 @@ async function build(projectDir = '.', options = {}) {
     const { port = 3000 } = options;
 
     console.log('Starting Build Process...');
-    try{
-        // Load page config
-        const config = await loadConfig(projectDir);
-        config.baseURL = config.baseURL || `http://localhost:${port}`;
+    // Load page config
+    const config = await loadConfig(projectDir);
+    config.baseURL = config.baseURL || `http://localhost:${port}`;
 
-        console.log('Config loaded successfully');
+    console.log('Config loaded successfully');
 
-        // Get theme directory
-        const themeName = config.theme || 'default';
-        const themeDir = getThemeDir(projectDir, themeName);
-        console.log(`Using theme: ${themeName} from ${path.relative(projectDir, themeDir)}`);
+    // Get theme directory
+    const themeName = config.theme || 'default';
+    const themeDir = getThemeDir(projectDir, themeName);
+    console.log(`Using theme: ${themeName} from ${path.relative(projectDir, themeDir)}`);
 
-        const env = setupTemplating(path.join(themeDir, 'templates'));
-        console.log('Templates configured successfully');
-        
-        const outputDir = path.join(projectDir, 'public');
-        await fs.emptyDir(outputDir);
-        console.log('Output directory cleaned successfully');
-        
-        await copyStaticAssets(projectDir, outputDir);
-        console.log('Static assets copied successfully');
-        
-        // Copy theme CSS files
-        await copyThemeAssets(themeDir, outputDir);
-        console.log('Theme assets copied successfully');
-        
-        // Process both flat posts and series
-        const { posts, series } = await processMarkdownFiles(projectDir);
-        console.log(`Processed ${posts.length} posts and ${series.length} series successfully`);
-        
-        // Process standalone pages (about, etc.)
-        const pages = await processPages(projectDir);
-        console.log(`Processed ${pages.length} pages successfully`);
-        
-        await generatePostPages(posts, env, config, outputDir);
-        console.log('Post pages generated successfully');
-        
-        await generatePageFiles(pages, env, config, outputDir);
-        console.log('Static pages generated successfully');
-        
-        // Generate series pages
-        await generateSeriesPages(series, env, config, outputDir);
-        console.log('Series pages generated successfully');
-        
-        await generateHomePage(posts, series, env, config, outputDir);
-        console.log('Home page generated successfully');
-        
-        // Generate posts listing page
-        await generatePostsListingPage(posts, series, env, config, outputDir);
-        console.log('Posts listing page generated successfully');
-        
-        await generateAboutMePage(env, config, outputDir);
-        
-        // Generate category pages
-        await generateCategoryPages(posts, env, config, outputDir);
-        console.log('Category pages generated successfully');
+    const env = setupTemplating(path.join(themeDir, 'templates'));
+    console.log('Templates configured successfully');
+    
+    const outputDir = path.join(projectDir, 'public');
+    await fs.emptyDir(outputDir);
+    console.log('Output directory cleaned successfully');
+    
+    await copyStaticAssets(projectDir, outputDir);
+    console.log('Static assets copied successfully');
+    
+    // Copy theme CSS files
+    await copyThemeAssets(themeDir, outputDir);
+    console.log('Theme assets copied successfully');
+    await copyMathAssets(outputDir);
+    
+    // Process both flat posts and series
+    const { posts, series } = await processMarkdownFiles(projectDir);
+    console.log(`Processed ${posts.length} posts and ${series.length} series successfully`);
+    
+    // Process standalone pages (about, etc.)
+    const pages = await processPages(projectDir);
+    console.log(`Processed ${pages.length} pages successfully`);
+    
+    await generatePostPages(posts, env, config, outputDir);
+    console.log('Post pages generated successfully');
+    
+    await generatePageFiles(pages, env, config, outputDir);
+    console.log('Static pages generated successfully');
+    
+    // Generate series pages
+    await generateSeriesPages(series, env, config, outputDir);
+    console.log('Series pages generated successfully');
+    
+    await generateHomePage(posts, series, env, config, outputDir);
+    console.log('Home page generated successfully');
+    
+    // Generate posts listing page
+    await generatePostsListingPage(posts, series, env, config, outputDir);
+    console.log('Posts listing page generated successfully');
+    
+    await generateAboutMePage(env, config, outputDir);
+    
+    // Generate category pages
+    await generateCategoryPages(posts, env, config, outputDir);
+    console.log('Category pages generated successfully');
 
-        // Generate categories index page
-        await generateCategoriesIndexPage(posts, env, config, outputDir);
-        console.log('Categories index page generated successfully');
-        
-        console.log('Build completed successfully!');
-    }
-    catch (error) {
-        throw error;
-    }
+    // Generate categories index page
+    await generateCategoriesIndexPage(posts, env, config, outputDir);
+    console.log('Categories index page generated successfully');
+    
+    console.log('Build completed successfully!');
 };
 
 async function loadConfig(projectDir) {
@@ -112,7 +109,7 @@ async function loadConfig(projectDir) {
 }
 
 function setupTemplating(templateDir){
-    const env = nunjucks.configure(templateDir,{
+    const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(templateDir), {
         autoescape : true,
         throwOnUndefined : false
     });
@@ -142,10 +139,27 @@ async function copyThemeAssets(themeDir, outputDir) {
     }
 }
 
+async function copyMathAssets(outputDir) {
+    const katexDir = path.dirname(require.resolve('katex/dist/katex.min.css'));
+    await fs.copy(path.join(katexDir, 'katex.min.css'), path.join(outputDir, 'css', 'katex', 'katex.min.css'));
+    await fs.copy(path.join(katexDir, 'fonts'), path.join(outputDir, 'css', 'katex', 'fonts'));
+    await fs.outputFile(path.join(outputDir, 'css', 'math.css'),
+        '.katex-display { overflow-x: auto; overflow-y: hidden; padding: .5rem 0; }\n');
+}
+
+// Inject math styles centrally so custom themes and standalone pages work too.
+function renderPage(env, template, context) {
+    const html = env.render(template, context);
+    if (!html.includes('class="katex')) return html;
+    const styles = '<link rel="stylesheet" href="/css/katex/katex.min.css">' +
+        '<link rel="stylesheet" href="/css/math.css">';
+    return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${styles}</head>`) : styles + html;
+}
+
 async function generatePostPages(posts, env, config, outputDir) {
     const shaderCanvasEnabled = config.features?.shaderCanvas !== false;
     for (const post of posts) {
-        const templateName = `${post.layout}.html`;
+        const templateName = `${validateTemplate(post.layout)}.html`;
         
         try {
             // Create subdirectory if post is part of a series
@@ -154,7 +168,7 @@ async function generatePostPages(posts, env, config, outputDir) {
             }
             
             // Render the post using its specified layout
-            const html = env.render(templateName, {
+            const html = renderPage(env, templateName, {
                 ...post,
                 hasShaders: shaderCanvasEnabled && post.hasShaders,
                 site: config
@@ -175,7 +189,7 @@ async function generatePostPages(posts, env, config, outputDir) {
 
 async function generateSeriesPages(series, env, config, outputDir) {
     for (const seriesItem of series) {
-        const templateName = `${seriesItem.layout}.html`;
+        const templateName = `${validateTemplate(seriesItem.layout)}.html`;
         
         try {
             // Create series directory
@@ -183,7 +197,7 @@ async function generateSeriesPages(series, env, config, outputDir) {
             await fs.ensureDir(seriesDir);
             
             // Render the series index page
-            const html = env.render(templateName, {
+            const html = renderPage(env, templateName, {
                 ...seriesItem,
                 site: config
             });
@@ -201,10 +215,10 @@ async function generateSeriesPages(series, env, config, outputDir) {
 async function generatePageFiles(pages, env, config, outputDir) {
     const shaderCanvasEnabled = config.features?.shaderCanvas !== false;
     for (const page of pages) {
-        const templateName = `${page.layout}.html`;
+        const templateName = `${validateTemplate(page.layout)}.html`;
         
         try {
-            const html = env.render(templateName, {
+            const html = renderPage(env, templateName, {
                 ...page,
                 hasShaders: shaderCanvasEnabled && page.hasShaders,
                 site: config
@@ -229,7 +243,7 @@ async function generateHomePage(posts, series, env, config, outputDir) {
             icon: obj.icon || null
         }));
         
-        const html = env.render('index.html', {
+        const html = renderPage(env, 'index.html', {
             site: config,
             posts: posts,
             series: series,
@@ -248,7 +262,7 @@ async function generateHomePage(posts, series, env, config, outputDir) {
 
 async function generatePostsListingPage(posts, series, env, config, outputDir) {
     try {
-        const html = env.render('posts.html', {
+        const html = renderPage(env, 'posts.html', {
             site: config,
             posts: posts,
             series: series,
@@ -265,7 +279,7 @@ async function generatePostsListingPage(posts, series, env, config, outputDir) {
 }
 
 async function generateAboutMePage(env, siteConfig, outputDir) {
-    const html = env.render('aboutme.html', { site: siteConfig });
+    const html = renderPage(env, 'aboutme.html', { site: siteConfig });
     await fs.outputFile(path.join(outputDir, 'aboutme.html'), html);
 }
 
@@ -289,14 +303,14 @@ async function generateCategoryPages(posts, env, config, outputDir) {
     // Generate individual category pages
     for (const [category, categoryPosts] of Object.entries(postsByCategory)) {
         try {
-            const html = env.render('category.html', {
+            const html = renderPage(env, 'category.html', {
                 site: config,
                 posts: categoryPosts,
                 category: category,
                 title: `Posts in ${category}`
             });
             
-            const outputPath = path.join(categoryDir, `${category.toLowerCase().replace(/\s+/g, '-')}.html`);
+            const outputPath = path.join(categoryDir, `${categorySlug(category)}.html`);
             await fs.outputFile(outputPath, html);
             
         } catch (error) {
@@ -317,7 +331,7 @@ async function generateCategoriesIndexPage(posts, env, config, outputDir) {
                     name: post.category,
                     count: 0,
                     posts: [],
-                    slug: post.category.toLowerCase().replace(/\s+/g, '-')
+                    slug: categorySlug(post.category)
                 };
             }
             categories[post.category].count++;
@@ -326,7 +340,7 @@ async function generateCategoriesIndexPage(posts, env, config, outputDir) {
     });
     
     try {
-        const html = env.render('categories.html', {
+        const html = renderPage(env, 'categories.html', {
             site: config,
             categories: Object.values(categories),
             title: 'Categories'

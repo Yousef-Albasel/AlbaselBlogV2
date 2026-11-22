@@ -1,8 +1,11 @@
 import { memo, useMemo, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { oneDark, oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
-import matter from "gray-matter";
+import SyntaxHighlighter from "react-syntax-highlighter/dist/esm/prism-async-light";
+import oneDark from "react-syntax-highlighter/dist/esm/styles/prism/one-dark";
+import oneLight from "react-syntax-highlighter/dist/esm/styles/prism/one-light";
+import remarkGfm from 'remark-gfm';
+import { remarkPlugins, rehypePlugins, markdownBody } from '../utils/markdown';
+import 'katex/dist/katex.min.css';
 import ShaderPreview from "./ShaderPreview";
 
 const CodeBlock = memo(({ language, value, isDarkMode }) => (
@@ -28,29 +31,17 @@ const CodeBlock = memo(({ language, value, isDarkMode }) => (
 ));
 
 const createComponents = (isDarkMode) => ({
-  code({ inline, className, children, ...props }) {
-    const match = /language-(\w[\w-]*)/.exec(className || "");
-    const codeString = String(children).replace(/\n$/, "");
-
-    if (inline) {
-      return (
-        <code
-          className={`px-1.5 py-0.5 rounded text-sm font-mono break-all ${
-            isDarkMode ? "bg-gray-700 text-gray-100" : "bg-gray-100 text-gray-800"
-          }`}
-          {...props}
-        >
-          {children}
-        </code>
-      );
-    }
-
-    // Render glsl-canvas blocks as live shader previews
-    if (match?.[1] === 'glsl-canvas') {
-      return <ShaderPreview shaderSource={codeString} isDarkMode={isDarkMode} />;
-    }
-
-    return <CodeBlock language={match?.[1]} value={codeString} isDarkMode={isDarkMode} />;
+  pre({ children }) {
+    const child = Array.isArray(children) ? children[0] : children;
+    const props = child?.props;
+    if (!props) return <pre>{children}</pre>;
+    const language = /language-([\w-]+)/.exec(props.className || '')?.[1];
+    const value = String(props.children || '').replace(/\n$/, '');
+    if (language === 'glsl-canvas') return <ShaderPreview shaderSource={value} isDarkMode={isDarkMode} />;
+    return <CodeBlock language={language} value={value} isDarkMode={isDarkMode} />;
+  },
+  code({ children, className }) {
+    return <code className={className || 'px-1 py-0.5 rounded font-mono bg-gray-500/10'}>{children}</code>;
   },
   h1: ({ children }) => <h1 className={`text-2xl font-bold mt-4 mb-2 break-words ${isDarkMode ? "text-gray-100" : "text-gray-900"}`}>{children}</h1>,
   h2: ({ children }) => <h2 className={`text-xl font-semibold mt-4 mb-2 break-words ${isDarkMode ? "text-gray-100" : "text-gray-900"}`}>{children}</h2>,
@@ -61,10 +52,9 @@ const createComponents = (isDarkMode) => ({
   ol: ({ children }) => <ol className={`list-decimal pl-6 my-2 space-y-1 break-words ${isDarkMode ? "text-gray-200" : "text-gray-800"}`}>{children}</ol>,
   li: ({ children }) => <li className="leading-relaxed break-words">{children}</li>,
   img: ({ src, alt }) => {
-    const finalSrc = src?.startsWith('http') ? src : src;
     return (
       <img
-        src={finalSrc}
+        src={src}
         alt={alt}
         className="max-w-full h-auto my-2 rounded block"
       />
@@ -73,7 +63,7 @@ const createComponents = (isDarkMode) => ({
 });
 
 export default memo(function PreviewPane({ markdown, isDarkMode, cursorPercent = 0, isAtBottom = false }) {
-  const { content } = useMemo(() => matter(markdown || ""), [markdown]);
+  const content = useMemo(() => markdownBody(markdown), [markdown]);
   const components = useMemo(() => createComponents(isDarkMode), [isDarkMode]);
 
   const containerRef = useRef(null);
@@ -117,7 +107,7 @@ export default memo(function PreviewPane({ markdown, isDarkMode, cursorPercent =
       }}
     >
       <div style={{ maxWidth: '100%', overflow: 'hidden' }}>
-        <ReactMarkdown components={components}>{content}</ReactMarkdown>
+        <ReactMarkdown components={components} remarkPlugins={[remarkGfm, ...remarkPlugins]} rehypePlugins={rehypePlugins}>{content}</ReactMarkdown>
       </div>
     </div>
   );

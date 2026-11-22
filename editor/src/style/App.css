@@ -3,3 +3,4 @@
 body {
   background-color: rgb(255, 255, 255);
 }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: .5rem 0; }

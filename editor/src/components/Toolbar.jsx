@@ -422,7 +422,7 @@ export default function Toolbar({
                   : 'hover:bg-gray-100 text-gray-700'
               }`}
             >
-            Improve Selection
+            Review Selection
             </button>
           </div>
         )}

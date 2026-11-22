@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const chokidar = require('chokidar');
 const build = require('./build');
+const { escapeHtml } = require('./security');
 
 async function serve(projectDir = '.', port = 3001) {
     // Make sure publicDir is absolute
@@ -15,8 +16,7 @@ async function serve(projectDir = '.', port = 3001) {
     // Handle clean URLs (remove .html extension)
     app.use((req, res, next) => {
         if (req.path.indexOf('.') === -1 && req.path !== '/') {
-            const htmlPath = path.resolve(publicDir, req.path.slice(1) + '.html');
-            res.sendFile(htmlPath, (err) => {
+            res.sendFile(req.path.slice(1) + '.html', { root: publicDir }, (err) => {
                 if (err) {
                     next(); // Continue to 404 handler
                 }
@@ -46,8 +46,7 @@ async function serve(projectDir = '.', port = 3001) {
     });
 
     app.get('/categories/:category', (req, res) => {
-        const categoryFile = path.resolve(publicDir, 'categories', `${req.params.category}.html`);
-        res.sendFile(categoryFile, (err) => {
+        res.sendFile(`${req.params.category}.html`, { root: path.join(publicDir, 'categories') }, (err) => {
             if (err) {
                 res.status(404).sendFile(path.resolve(publicDir, '404.html'), (err2) => {
                     if (err2) {
@@ -92,7 +91,7 @@ async function serve(projectDir = '.', port = 3001) {
             <body>
                 <div class="container">
                     <h1>404 - Page Not Found</h1>
-                    <p>The page <code>${req.url}</code> was not found.</p>
+                    <p>The page <code>${escapeHtml(req.url)}</code> was not found.</p>
                     <a href="/">← Go Home</a>
                 </div>
             </body>
@@ -101,7 +100,7 @@ async function serve(projectDir = '.', port = 3001) {
     });
     
     // Start server
-    const server = app.listen(port, () => {
+    const server = app.listen(port, '127.0.0.1', () => {
         console.log(`Server running at http://localhost:${port}`);
         console.log('Watching for file changes...');
     });
@@ -110,6 +109,7 @@ async function serve(projectDir = '.', port = 3001) {
         path.join(projectDir, 'content'),
         path.join(projectDir, 'pages'),
         path.join(projectDir, 'layout'),
+        path.join(projectDir, 'themes'),
         path.join(projectDir, 'static'),
         path.join(projectDir, 'config.json')
     ];

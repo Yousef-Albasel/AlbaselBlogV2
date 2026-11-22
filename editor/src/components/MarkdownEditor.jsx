@@ -264,7 +264,7 @@ export default function MarkdownEditor({ value, onChange, onInsert, isDarkMode, 
   }, [value, onChange]);
 
   // --- Image Upload ---
-  const uploadImage = useCallback(async (file, source = 'file') => {
+  const uploadImage = useCallback(async (file) => {
     try {
       setUploadingImage(true);
       setUploadStatus(`Uploading ${file.name || 'image'}...`);
@@ -342,7 +342,7 @@ export default function MarkdownEditor({ value, onChange, onInsert, isDarkMode, 
     const orderedMatch = currentLine.match(/^(\s*)(\d+)\.\s(.*)$/);
 
     // Tab = indent / create nested list
-    if (e.key === 'Tab') {
+    if (e.key === 'Tab' && !e.shiftKey) {
       e.preventDefault();
       
       if (unorderedMatch || orderedMatch) {

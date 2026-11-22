@@ -1,5 +1,4 @@
-<img width="1920" height="648" alt="a gradient white and purplish background with some icons and modern design on it to act as a background for designing a poster for a github repo, it needs not to have any text one it with a _V_ shaped ab (2)" src="https://github.com/user-attachments/assets/9a160921-49dc-4fd2-936a-07831b39d789" />
-
+![](vertex.png)
 <h1> Vertex - Fast and Powerful Static Site Generator </h1>
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)

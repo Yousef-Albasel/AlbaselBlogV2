@@ -33,7 +33,7 @@ const MainEditor = ({
   const [aiLoading, setAILoading] = useState(false);
   const [aiError, setAIError] = useState(null);
   const [aiSuggestion, setAISuggestion] = useState('');
-  const [aiOriginal, setAIOriginal] = useState('');
+  const reviewSnapshot = useRef(null);
   const [aiIsFullDocument, setAIIsFullDocument] = useState(false);
   const [selectionRange, setSelectionRange] = useState(null);
 
@@ -92,7 +92,7 @@ const MainEditor = ({
         setSelectionRange(null);
       }
       
-      setAIOriginal(selection || selectedFile.content);
+      reviewSnapshot.current = { id: selectedFile.id, content: selectedFile.content };
       
       const result = await getSuggestion(selectedFile.content, selection);
       setAISuggestion(result.suggestion);
@@ -106,6 +106,11 @@ const MainEditor = ({
 
   // Accept AI suggestion
   const handleAcceptAI = (suggestion) => {
+    const snapshot = reviewSnapshot.current;
+    if (!snapshot || snapshot.id !== selectedFile?.id || snapshot.content !== selectedFile.content) {
+      setAIError('The document changed during review. Run the review again before applying it.');
+      return;
+    }
     if (aiIsFullDocument) {
       // Replace entire content
       onContentChange(suggestion);
@@ -246,7 +251,6 @@ const MainEditor = ({
       <AIModal
         isOpen={aiModalOpen}
         onClose={() => setAIModalOpen(false)}
-        original={aiOriginal}
         suggestion={aiSuggestion}
         isLoading={aiLoading}
         error={aiError}

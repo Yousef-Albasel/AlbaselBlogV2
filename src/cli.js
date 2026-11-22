@@ -6,7 +6,7 @@ const serve = require('./serve');
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs-extra');
-const open = require('open');
+const open = (...args) => import('open').then(module => module.default(...args));
 
 const program = new Command();
 
@@ -195,7 +195,7 @@ program
             console.log('Starting Vertex Editor...');
             
             const projectDir = path.resolve(options.dir);
-            const editorDir = path.join(projectDir, 'editor');
+            const editorDir = path.join(__dirname, '..', 'editor');
             
             if (!await fs.pathExists(editorDir)) {
                 console.error('❌ Editor not found. Make sure the markdown-editor directory exists.');
@@ -214,6 +214,7 @@ program
             console.log('Starting editor interface...');
             const editorServer = spawn('npm', ['run', 'dev'], {
                 cwd: editorDir,
+                env: { ...process.env, VERTEX_API_URL: `http://127.0.0.1:${options.port}` },
                 stdio: 'inherit',
                 shell: true
             });
@@ -226,13 +227,13 @@ program
                     const pagesPath = path.join(projectDir, 'pages', options.file);
                     
                     if (await fs.pathExists(contentPath)) {
-                        url += `?file=content/${options.file}`;
+                        url += `?file=${encodeURIComponent(`content/${options.file}`)}`;
                     } else if (await fs.pathExists(pagesPath)) {
-                        url += `?file=pages/${options.file}`;
+                        url += `?file=${encodeURIComponent(`pages/${options.file}`)}`;
                     } else {
                         console.log(`   File "${options.file}" not found in content/ or pages/`);
                         console.log(`   Creating new file in content/ directory`);
-                        url += `?file=content/${options.file}&create=true`;
+                        url += `?file=${encodeURIComponent(`content/${options.file}`)}&create=true`;
                     }
                 }
                 
@@ -333,7 +334,7 @@ Start writing your post content here...
                 dir: options.dir
             };
             
-            await program.commands.find(cmd => cmd.name() === 'edit').action(editOptions);
+            await program.parseAsync(['edit', '--file', editOptions.file, '--port', editOptions.port, '--dir', editOptions.dir], { from: 'user' });
             
         } catch (error) {
             console.error('Create failed:', error.message);
@@ -341,4 +342,4 @@ Start writing your post content here...
         }
     });
 
-program.parse(process.argv);
+program.parseAsync(process.argv);

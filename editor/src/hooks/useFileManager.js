@@ -37,6 +37,7 @@ export const useFileManager = () => {
 
   useEffect(() => {
     let cancelled = false;
+    const requestCounter = selectionRequest;
     async function initialize() {
       try {
         let tree = await fileService.loadTree();
@@ -58,7 +59,7 @@ export const useFileManager = () => {
       }
     }
     initialize();
-    return () => { cancelled = true; selectionRequest.current++; };
+    return () => { cancelled = true; requestCounter.current++; };
   }, [dispatch, select]);
 
   // Exclude concurrent mutations so a save cannot recreate the old path during a move.
