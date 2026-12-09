@@ -10,3 +10,6 @@ static/images/*
 editor/dist/
 playwright-report/
 test-results/
+
+# secrets
+.env
