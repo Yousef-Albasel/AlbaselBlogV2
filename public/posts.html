@@ -36,20 +36,400 @@
     <div class="main-content wide">
         <header class="page-header">
             <h1>All Posts</h1>
-            <p id="posts-count">30 posts total</p>
+            <p id="posts-count">60 posts total</p>
         </header>
 
         <div class="posts-grid" id="posts-grid">
             
             <article class="post-card" data-page-item>
                 
-                <img src="https://picsum.photos/seed/Advanced Character Physics/800/400" alt="Advanced Character Physics" class="post-card-image" onerror="this.style.display='none'">
+                <img src="/images/guides/gpu-driven-culling.png" alt="Bindless and GPU-driven culling" class="post-card-image" onerror="this.style.display='none'">
                 
                 <div class="post-card-body">
                     
-                    <h3 class="post-card-title"><a href="/Advanced Character Physics.html">Advanced Character Physics</a></h3>
-                    <p class="post-card-desc">Implementing Thomas Jakobsen&#39;s paper `Advanced Character Physics` for Hitman&#39;s first game ragdoll death animation</p>
-                    <span class="post-card-meta">2026-11-08</span>
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Bindless and GPU-driven culling.html">Bindless and GPU-driven culling</a></h3>
+                    <p class="post-card-desc">Classic engines loop over objects on the CPU and issue a draw call for each. GPU-driven engines upload everything once, and every frame a compute shader tests every instance against the view and the depth of what is...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/cascaded-shadows.png" alt="Cascaded shadow maps" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Cascaded shadow maps.html">Cascaded shadow maps</a></h3>
+                    <p class="post-card-desc">One shadow map spreads its texels evenly over the world, but the screen needs far more of them up close. Cascades split the view into slices and give each slice its own map, so texel density follows the camera.</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/clustered-lighting.png" alt="Clustered lighting" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Clustered lighting.html">Clustered lighting</a></h3>
+                    <p class="post-card-desc">Looping over every light for every pixel dies at a few dozen lights. Tiled and clustered shading split the view into a grid, find which lights touch each cell once per frame, and let each pixel loop only over its own...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/sky.png" alt="Day and night sky" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Day and night sky.html">Day and night sky</a></h3>
+                    <p class="post-card-desc">The whole sky is one fullscreen shader, and every surface in the world reads the same few values from the game clock. That shared source is why dusk looks right everywhere at once.</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/blue-noise.png" alt="Dithering and blue noise" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Dithering and blue noise.html">Dithering and blue noise</a></h3>
+                    <p class="post-card-desc">Whenever a value is rounded, whether to 8-bit colour, a few shadow samples or one ray per pixel, smooth gradients turn into bands. Adding a little noise before rounding hides the bands. The kind of noise decides...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/fft-ocean.png" alt="FFT ocean waves" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/FFT ocean waves.html">FFT ocean waves</a></h3>
+                    <p class="post-card-desc">Real seas are the sum of countless waves with different lengths, directions and speeds. Tessendorf&#39;s method draws their sizes from an ocean spectrum, moves each one at the speed physics gives it, and adds them all up...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/water.png" alt="Fresnel water" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Fresnel water.html">Fresnel water</a></h3>
+                    <p class="post-card-desc">The Fresnel effect decides how much of the sky a surface reflects at each angle. In the pond it&#39;s one line of code, and everything else in the shader is built around it.</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/impostors.png" alt="Impostors and octahedral billboards" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Impostors and octahedral billboards.html">Impostors and octahedral billboards</a></h3>
+                    <p class="post-card-desc">A tree far away covers a few pixels but may still have thousands of triangles. Impostors replace it with a flat card that shows a picture of the tree taken from the angle you are looking from. Octahedral impostors...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/gi-probes.png" alt="Light probes and SSGI" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Light probes and SSGI.html">Light probes and SSGI</a></h3>
+                    <p class="post-card-desc">Real global illumination traces light as it bounces around a scene. Games fake it two cheap ways: sample a grid of probes that each know the light arriving at one point, or trace short rays through the depth buffer...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/virtual-geometry.png" alt="Mesh clusters and virtual geometry" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Mesh clusters and virtual geometry.html">Mesh clusters and virtual geometry</a></h3>
+                    <p class="post-card-desc">Unreal&#39;s Nanite draws film-quality meshes by never drawing most of their triangles. Meshes are cut into clusters of about 128 triangles, built into a hierarchy of simpler versions, and every frame the GPU picks, per...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/order-independent-transparency.png" alt="Order-independent transparency" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Order-independent transparency.html">Order-independent transparency</a></h3>
+                    <p class="post-card-desc">Opaque things can be drawn in any order thanks to the depth buffer. See-through things can not: the blend depends on which is in front. Sorting objects mostly works, until surfaces intersect or overlap in a cycle....</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/parallax-occlusion.png" alt="Parallax occlusion mapping" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Parallax occlusion mapping.html">Parallax occlusion mapping</a></h3>
+                    <p class="post-card-desc">Normal maps change lighting but the surface still looks flat from a low angle. Parallax occlusion mapping marches the view ray through a height map inside the pixel shader, so bricks hide the mortar behind them and...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/physical-sky.png" alt="Physically based sky" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Physically based sky.html">Physically based sky</a></h3>
+                    <p class="post-card-desc">Sunlight crossing the atmosphere bounces off air molecules and dust. Molecules scatter blue far more than red, and dust scatters forward around the sun. Integrate that along each view ray and the colours of the sky...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/signed-distance-fields.png" alt="Signed distance fields" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Signed distance fields.html">Signed distance fields</a></h3>
+                    <p class="post-card-desc">A signed distance field answers one question for any point: how far is the nearest surface, negative if you are inside. With that single function you can march rays safely through a scene, blend shapes smoothly, draw...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/spherical-harmonics.png" alt="Spherical harmonics" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Spherical harmonics.html">Spherical harmonics</a></h3>
+                    <p class="post-card-desc">Diffuse lighting from an environment is very smooth, so it can be described with a few low-frequency patterns on a sphere. Nine of them, the first three bands of spherical harmonics, capture it to within a few percent.</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/shadows.png" alt="Stable shadow mapping" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Stable shadow mapping.html">Stable shadow mapping</a></h3>
+                    <p class="post-card-desc">A shadow map that follows the camera resamples every edge each frame. Moving it only in whole texels, measured in the sun&#39;s own space, makes the edges hold perfectly still.</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/subsurface-scattering.png" alt="Subsurface scattering" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Subsurface scattering.html">Subsurface scattering</a></h3>
+                    <p class="post-card-desc">Skin, wax, marble and leaves let light in. It scatters around under the surface and leaves somewhere else, softening shading and making thin parts glow when lit from behind. Games approximate it with wrapped...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/temporal-aa.png" alt="Temporal anti-aliasing" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Temporal anti-aliasing.html">Temporal anti-aliasing</a></h3>
+                    <p class="post-card-desc">Every modern engine smooths its edges by borrowing from the past. Each frame samples a slightly different spot inside each pixel, and the result is blended with the previous frames, moved to where they belong now. It...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/ps1-wobble.png" alt="The PS1 look: wobble and warping" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/The PS1 look wobble and warping.html">The PS1 look: wobble and warping</a></h3>
+                    <p class="post-card-desc">Polygons that jitter as the camera moves, textures that bend across floors, faces that pop in front of each other. These were not style choices. They came from hardware that snapped vertices to whole pixels, could...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/toon-shading.png" alt="Toon shading and outlines" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Toon shading and outlines.html">Toon shading and outlines</a></h3>
+                    <p class="post-card-desc">Cel shading takes ordinary lighting and quantises it into a few flat bands, then adds an ink line around the shapes. The idea is simple. Doing it well, with clean bands, controlled shadows and steady outlines, is...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/triplanar-mapping.png" alt="Triplanar mapping" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Triplanar mapping.html">Triplanar mapping</a></h3>
+                    <p class="post-card-desc">Procedural terrain and sculpted rocks often have no usable texture coordinates. Triplanar mapping projects the texture from the three world axes and blends the three results by how much the surface faces each axis.</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/virtual-shadow-maps.png" alt="Virtual shadow maps" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Virtual shadow maps.html">Virtual shadow maps</a></h3>
+                    <p class="post-card-desc">Unreal Engine 5 gives every sun a 16384 by 16384 shadow map per clipmap level, far more than any GPU could hold. The trick is that almost none of it is real: only pages that visible pixels ask for get memory, and...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <img src="/images/guides/volumetric-clouds.png" alt="Volumetric clouds" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Volumetric clouds.html">Volumetric clouds</a></h3>
+                    <p class="post-card-desc">Modern game clouds are not textures. They are density fields made of 3D noise, raymarched per pixel: step through the cloud layer, add up how much light each bit of cloud sends toward the eye, and how much of that...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <div class="post-card-body">
+                    
+                    <h3 class="post-card-title"><a href="/llm/Continuous batching.html">Continuous batching</a></h3>
+                    <p class="post-card-desc"></p>
+                    <span class="post-card-meta">2026-11-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <div class="post-card-body">
+                    
+                    <h3 class="post-card-title"><a href="/llm/FlashAttention.html">FlashAttention</a></h3>
+                    <p class="post-card-desc"></p>
+                    <span class="post-card-meta">2026-11-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <div class="post-card-body">
+                    
+                    <h3 class="post-card-title"><a href="/llm/GPU profiling and benchmarking.html">GPU profiling and benchmarking</a></h3>
+                    <p class="post-card-desc"></p>
+                    <span class="post-card-meta">2026-11-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <div class="post-card-body">
+                    
+                    <h3 class="post-card-title"><a href="/llm/How GPUs and TPUs work.html">How GPUs and TPUs work</a></h3>
+                    <p class="post-card-desc">Stanford CS336 GPUs, TPUs understanding lecture</p>
+                    <span class="post-card-meta">2026-11-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <div class="post-card-body">
+                    
+                    <h3 class="post-card-title"><a href="/llm/PagedAttention.html">PagedAttention</a></h3>
+                    <p class="post-card-desc"></p>
+                    <span class="post-card-meta">2026-11-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <div class="post-card-body">
+                    
+                    <h3 class="post-card-title"><a href="/llm/Quantization.html">Quantization</a></h3>
+                    <p class="post-card-desc"></p>
+                    <span class="post-card-meta">2026-11-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <div class="post-card-body">
+                    
+                    <h3 class="post-card-title"><a href="/llm/Triton GPU programming.html">Triton GPU programming</a></h3>
+                    <p class="post-card-desc"></p>
+                    <span class="post-card-meta">2026-11-09</span>
                 </div>
             </article>
             
@@ -59,8 +439,20 @@
                 
                 <div class="post-card-body">
                     
-                    <h3 class="post-card-title"><a href="/Mixture of Experts.html">Mixture of Experts</a></h3>
+                    <h3 class="post-card-title"><a href="/llm/Mixture of Experts.html">Mixture of Experts</a></h3>
                     <p class="post-card-desc">A machine learning architecture that scales model capacity by dividing a neural network into specialized sub-networks called experts, using a gating network (router) to activate only a subset of them for each input</p>
+                    <span class="post-card-meta">2026-11-08</span>
+                </div>
+            </article>
+            
+            <article class="post-card" data-page-item>
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/opengl/Advanced Character Physics.html">Advanced Character Physics</a></h3>
+                    <p class="post-card-desc">Implementing Thomas Jakobsen&#39;s paper `Advanced Character Physics` for Hitman&#39;s first game ragdoll death animation</p>
                     <span class="post-card-meta">2026-11-08</span>
                 </div>
             </article>
@@ -71,7 +463,7 @@
                 
                 <div class="post-card-body">
                     
-                    <h3 class="post-card-title"><a href="/Attention Alternatives.html">Attention Alternatives</a></h3>
+                    <h3 class="post-card-title"><a href="/llm/Attention Alternatives.html">Attention Alternatives</a></h3>
                     <p class="post-card-desc">Standard transformer self-attention has a quadratic (O(N²)) computational and memory cost as sequence length grows. Researchers use several alternatives to scale efficiently</p>
                     <span class="post-card-meta">2026-09-30</span>
                 </div>
@@ -83,7 +475,7 @@
                 
                 <div class="post-card-body">
                     
-                    <h3 class="post-card-title"><a href="/LLM from Scratch.html">LLM from Scratch</a></h3>
+                    <h3 class="post-card-title"><a href="/llm/LLM from Scratch.html">LLM from Scratch</a></h3>
                     <p class="post-card-desc">LLM from scratch implementation by Sebastian Raschka | Notes and code</p>
                     <span class="post-card-meta">2026-09-25</span>
                 </div>
@@ -97,7 +489,7 @@
                     
                     <span class="post-card-category">Computer Graphics</span>
                     
-                    <h3 class="post-card-title"><a href="/Normal Mapping.html">Normal Mapping</a></h3>
+                    <h3 class="post-card-title"><a href="/opengl/Normal Mapping.html">Normal Mapping</a></h3>
                     <p class="post-card-desc">Applying normal mapping to our dungeon floors</p>
                     <span class="post-card-meta">2026-08-27</span>
                 </div>
@@ -111,15 +503,13 @@
                     
                     <span class="post-card-category">Computer Graphics</span>
                     
-                    <h3 class="post-card-title"><a href="/Dungeon Generation.html">Dungeon Generation using Binary Space Partitioning</a></h3>
+                    <h3 class="post-card-title"><a href="/opengl/Dungeon Generation.html">Dungeon Generation using Binary Space Partitioning</a></h3>
                     <p class="post-card-desc">Generating a dungeon in OpenGL using Binary Space Paritioning</p>
                     <span class="post-card-meta">2026-08-22</span>
                 </div>
             </article>
             
             <article class="post-card" data-page-item>
-                
-                <img src="https://picsum.photos/seed/agentic-VLMFineTunning/800/400" alt="VLM Fine-tuning" class="post-card-image" onerror="this.style.display='none'">
                 
                 <div class="post-card-body">
                     
@@ -132,8 +522,6 @@
             </article>
             
             <article class="post-card" data-page-item>
-                
-                <img src="https://picsum.photos/seed/rtr-Graphics Pipeline/800/400" alt="The Graphics Pipeline" class="post-card-image" onerror="this.style.display='none'">
                 
                 <div class="post-card-body">
                     
@@ -244,8 +632,6 @@
             </article>
             
             <article class="post-card" data-page-item>
-                
-                <img src="https://picsum.photos/seed/dsa-Quick Sort - Sorting Algorithms/800/400" alt="Quick Sort" class="post-card-image" onerror="this.style.display='none'">
                 
                 <div class="post-card-body">
                     

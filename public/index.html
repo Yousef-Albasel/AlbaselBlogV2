@@ -38,7 +38,7 @@
         <section class="hero">
             <img src="/images/avatar.jpeg" alt="Albasel" class="hero-avatar">
             <h1>Albasel</h1>
-            <p>Iam a computer science student. I do computer graphics, AI and other random stuff.</p>
+            <p>Iam a Computer Science student. I do computer graphics, AI and random programming stuff.</p>
             <div class="hero-socials">
                 
                 <a href="albaselofficial@gmail.com" target="_blank" rel="noopener" aria-label="social"><i class="fa-solid fa-envelope"></i></a>
@@ -53,7 +53,7 @@
         <!-- Quick Links -->
         <div class="quick-links">
             
-            <a href="/aboutme.html" class="quick-link">
+            <a href="/about.html" class="quick-link">
                 <i class="fa-solid fa-user"></i>
                 About Me
             </a>
@@ -76,77 +76,85 @@
             
             <article class="post-card">
                 
-                <img src="https://picsum.photos/seed/Advanced Character Physics/800/400" alt="Advanced Character Physics" class="post-card-image" onerror="this.style.display='none'">
-                
-                <div class="post-card-body">
-                    
-                    <h3 class="post-card-title"><a href="/Advanced Character Physics.html">Advanced Character Physics</a></h3>
-                    <p class="post-card-desc">Implementing Thomas Jakobsen&#39;s paper `Advanced Character Physics` for Hitman&#39;s first game ragdoll death animation</p>
-                    <span class="post-card-meta">2026-11-08</span>
-                </div>
-            </article>
-            
-            <article class="post-card">
-                
-                <img src="/images/paste-1794141753205-357f56dce6a22da4.png" alt="Mixture of Experts" class="post-card-image" onerror="this.style.display='none'">
-                
-                <div class="post-card-body">
-                    
-                    <h3 class="post-card-title"><a href="/Mixture of Experts.html">Mixture of Experts</a></h3>
-                    <p class="post-card-desc">A machine learning architecture that scales model capacity by dividing a neural network into specialized sub-networks called experts, using a gating network (router) to activate only a subset of them for each input</p>
-                    <span class="post-card-meta">2026-11-08</span>
-                </div>
-            </article>
-            
-            <article class="post-card">
-                
-                <img src="/images/paste-1794169782697-6e2fe6f4a7aa15ed.jpg" alt="Attention Alternatives" class="post-card-image" onerror="this.style.display='none'">
-                
-                <div class="post-card-body">
-                    
-                    <h3 class="post-card-title"><a href="/Attention Alternatives.html">Attention Alternatives</a></h3>
-                    <p class="post-card-desc">Standard transformer self-attention has a quadratic (O(N²)) computational and memory cost as sequence length grows. Researchers use several alternatives to scale efficiently</p>
-                    <span class="post-card-meta">2026-09-30</span>
-                </div>
-            </article>
-            
-            <article class="post-card">
-                
-                <img src="/images/paste-1790510229659-609ac43580ceb19b.png" alt="LLM from Scratch" class="post-card-image" onerror="this.style.display='none'">
-                
-                <div class="post-card-body">
-                    
-                    <h3 class="post-card-title"><a href="/LLM from Scratch.html">LLM from Scratch</a></h3>
-                    <p class="post-card-desc">LLM from scratch implementation by Sebastian Raschka | Notes and code</p>
-                    <span class="post-card-meta">2026-09-25</span>
-                </div>
-            </article>
-            
-            <article class="post-card">
-                
-                <img src="/images/paste-1787841931192-1b04e3983270050e.jpg" alt="Normal Mapping" class="post-card-image" onerror="this.style.display='none'">
+                <img src="/images/guides/gpu-driven-culling.png" alt="Bindless and GPU-driven culling" class="post-card-image" onerror="this.style.display='none'">
                 
                 <div class="post-card-body">
                     
                     <span class="post-card-category">Computer Graphics</span>
                     
-                    <h3 class="post-card-title"><a href="/Normal Mapping.html">Normal Mapping</a></h3>
-                    <p class="post-card-desc">Applying normal mapping to our dungeon floors</p>
-                    <span class="post-card-meta">2026-08-27</span>
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Bindless and GPU-driven culling.html">Bindless and GPU-driven culling</a></h3>
+                    <p class="post-card-desc">Classic engines loop over objects on the CPU and issue a draw call for each. GPU-driven engines upload everything once, and every frame a compute shader tests every instance against the view and the depth of what is...</p>
+                    <span class="post-card-meta">2026-12-09</span>
                 </div>
             </article>
             
             <article class="post-card">
                 
-                <img src="/images/paste-1787841809870-f94a656ddc981251.png" alt="Dungeon Generation using Binary Space Partitioning" class="post-card-image" onerror="this.style.display='none'">
+                <img src="/images/guides/cascaded-shadows.png" alt="Cascaded shadow maps" class="post-card-image" onerror="this.style.display='none'">
                 
                 <div class="post-card-body">
                     
                     <span class="post-card-category">Computer Graphics</span>
                     
-                    <h3 class="post-card-title"><a href="/Dungeon Generation.html">Dungeon Generation using Binary Space Partitioning</a></h3>
-                    <p class="post-card-desc">Generating a dungeon in OpenGL using Binary Space Paritioning</p>
-                    <span class="post-card-meta">2026-08-22</span>
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Cascaded shadow maps.html">Cascaded shadow maps</a></h3>
+                    <p class="post-card-desc">One shadow map spreads its texels evenly over the world, but the screen needs far more of them up close. Cascades split the view into slices and give each slice its own map, so texel density follows the camera.</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card">
+                
+                <img src="/images/guides/clustered-lighting.png" alt="Clustered lighting" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Clustered lighting.html">Clustered lighting</a></h3>
+                    <p class="post-card-desc">Looping over every light for every pixel dies at a few dozen lights. Tiled and clustered shading split the view into a grid, find which lights touch each cell once per frame, and let each pixel loop only over its own...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card">
+                
+                <img src="/images/guides/sky.png" alt="Day and night sky" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Day and night sky.html">Day and night sky</a></h3>
+                    <p class="post-card-desc">The whole sky is one fullscreen shader, and every surface in the world reads the same few values from the game clock. That shared source is why dusk looks right everywhere at once.</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card">
+                
+                <img src="/images/guides/blue-noise.png" alt="Dithering and blue noise" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/Dithering and blue noise.html">Dithering and blue noise</a></h3>
+                    <p class="post-card-desc">Whenever a value is rounded, whether to 8-bit colour, a few shadow samples or one ray per pixel, smooth gradients turn into bands. Adding a little noise before rounding hides the bands. The kind of noise decides...</p>
+                    <span class="post-card-meta">2026-12-09</span>
+                </div>
+            </article>
+            
+            <article class="post-card">
+                
+                <img src="/images/guides/fft-ocean.png" alt="FFT ocean waves" class="post-card-image" onerror="this.style.display='none'">
+                
+                <div class="post-card-body">
+                    
+                    <span class="post-card-category">Computer Graphics</span>
+                    
+                    <h3 class="post-card-title"><a href="/graphics-video-guides/FFT ocean waves.html">FFT ocean waves</a></h3>
+                    <p class="post-card-desc">Real seas are the sum of countless waves with different lengths, directions and speeds. Tessendorf&#39;s method draws their sizes from an ocean spectrum, moves each one at the speed physics gives it, and adds them all up...</p>
+                    <span class="post-card-meta">2026-12-09</span>
                 </div>
             </article>
             
@@ -157,32 +165,182 @@
         <div class="post-list" id="all-posts-list">
             
             <div class="post-list-item" data-page-item>
-                <span class="post-list-title"><a href="/Advanced Character Physics.html">Advanced Character Physics</a></span>
+                <span class="post-list-title"><a href="/graphics-video-guides/Bindless and GPU-driven culling.html">Bindless and GPU-driven culling</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Cascaded shadow maps.html">Cascaded shadow maps</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Clustered lighting.html">Clustered lighting</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Day and night sky.html">Day and night sky</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Dithering and blue noise.html">Dithering and blue noise</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/FFT ocean waves.html">FFT ocean waves</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Fresnel water.html">Fresnel water</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Impostors and octahedral billboards.html">Impostors and octahedral billboards</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Light probes and SSGI.html">Light probes and SSGI</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Mesh clusters and virtual geometry.html">Mesh clusters and virtual geometry</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Order-independent transparency.html">Order-independent transparency</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Parallax occlusion mapping.html">Parallax occlusion mapping</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Physically based sky.html">Physically based sky</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Signed distance fields.html">Signed distance fields</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Spherical harmonics.html">Spherical harmonics</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Stable shadow mapping.html">Stable shadow mapping</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Subsurface scattering.html">Subsurface scattering</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Temporal anti-aliasing.html">Temporal anti-aliasing</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/The PS1 look wobble and warping.html">The PS1 look: wobble and warping</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Toon shading and outlines.html">Toon shading and outlines</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Triplanar mapping.html">Triplanar mapping</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Virtual shadow maps.html">Virtual shadow maps</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/graphics-video-guides/Volumetric clouds.html">Volumetric clouds</a></span>
+                <span class="post-list-date">2026-12-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/llm/Continuous batching.html">Continuous batching</a></span>
+                <span class="post-list-date">2026-11-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/llm/FlashAttention.html">FlashAttention</a></span>
+                <span class="post-list-date">2026-11-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/llm/GPU profiling and benchmarking.html">GPU profiling and benchmarking</a></span>
+                <span class="post-list-date">2026-11-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/llm/How GPUs and TPUs work.html">How GPUs and TPUs work</a></span>
+                <span class="post-list-date">2026-11-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/llm/PagedAttention.html">PagedAttention</a></span>
+                <span class="post-list-date">2026-11-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/llm/Quantization.html">Quantization</a></span>
+                <span class="post-list-date">2026-11-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/llm/Triton GPU programming.html">Triton GPU programming</a></span>
+                <span class="post-list-date">2026-11-09</span>
+            </div>
+            
+            <div class="post-list-item" data-page-item>
+                <span class="post-list-title"><a href="/llm/Mixture of Experts.html">Mixture of Experts</a></span>
                 <span class="post-list-date">2026-11-08</span>
             </div>
             
             <div class="post-list-item" data-page-item>
-                <span class="post-list-title"><a href="/Mixture of Experts.html">Mixture of Experts</a></span>
+                <span class="post-list-title"><a href="/opengl/Advanced Character Physics.html">Advanced Character Physics</a></span>
                 <span class="post-list-date">2026-11-08</span>
             </div>
             
             <div class="post-list-item" data-page-item>
-                <span class="post-list-title"><a href="/Attention Alternatives.html">Attention Alternatives</a></span>
+                <span class="post-list-title"><a href="/llm/Attention Alternatives.html">Attention Alternatives</a></span>
                 <span class="post-list-date">2026-09-30</span>
             </div>
             
             <div class="post-list-item" data-page-item>
-                <span class="post-list-title"><a href="/LLM from Scratch.html">LLM from Scratch</a></span>
+                <span class="post-list-title"><a href="/llm/LLM from Scratch.html">LLM from Scratch</a></span>
                 <span class="post-list-date">2026-09-25</span>
             </div>
             
             <div class="post-list-item" data-page-item>
-                <span class="post-list-title"><a href="/Normal Mapping.html">Normal Mapping</a></span>
+                <span class="post-list-title"><a href="/opengl/Normal Mapping.html">Normal Mapping</a></span>
                 <span class="post-list-date">2026-08-27</span>
             </div>
             
             <div class="post-list-item" data-page-item>
-                <span class="post-list-title"><a href="/Dungeon Generation.html">Dungeon Generation using Binary Space Partitioning</a></span>
+                <span class="post-list-title"><a href="/opengl/Dungeon Generation.html">Dungeon Generation using Binary Space Partitioning</a></span>
                 <span class="post-list-date">2026-08-22</span>
             </div>
             

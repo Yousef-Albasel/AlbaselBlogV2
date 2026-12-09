@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-</head>
+<link rel="stylesheet" href="/css/katex/katex.min.css"><link rel="stylesheet" href="/css/math.css"></head>
 <body>
     <nav class="topnav">
     <div class="topnav-inner">
@@ -78,8 +78,8 @@
 <h3>Operations on Heap</h3>
 <hr>
 <ul>
-<li>Maintain/Restore the max-heap property -&gt; <strong>O($log{n}$)</strong></li>
-<li>Create a max-heap from an unordered array -&gt; O($n.log{n}$)</li>
+<li>Maintain/Restore the max-heap property -&gt; <strong>O(<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mi>o</mi><mi>g</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">log{n}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord"><span class="mord mathnormal">n</span></span></span></span></span></eq>)</strong></li>
+<li>Create a max-heap from an unordered array -&gt; O(<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi mathvariant="normal">.</mi><mi>l</mi><mi>o</mi><mi>g</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">n.log{n}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">n</span><span class="mord">.</span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord"><span class="mord mathnormal">n</span></span></span></span></span></eq>)</li>
 <li>Sort an array in place</li>
 <li>Priority queues</li>
 </ul>
@@ -154,7 +154,7 @@
 </code></pre>
 <h3>Operations on Priority Queues</h3>
 <p>Max-priority queues support the following operations:</p>
-<p><strong>INSERT(S, x):</strong> inserts element x into set S O($log{n}$)</p>
+<p><strong>INSERT(S, x):</strong> inserts element x into set S O(<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mi>o</mi><mi>g</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">log{n}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord"><span class="mord mathnormal">n</span></span></span></span></span></eq>)</p>
 <pre class="hljs"><code><span class="hljs-type">void</span> <span class="hljs-title function_">insertKey</span><span class="hljs-params">(<span class="hljs-built_in">vector</span>&lt;<span class="hljs-type">int</span>&gt;&amp; A, <span class="hljs-type">int</span> key, <span class="hljs-type">int</span>&amp; heap_size)</span> {
 heap_size = heap_size + <span class="hljs-number">1</span>;
 <span class="hljs-keyword">if</span> (heap_size &gt;= A.size()) {
@@ -164,7 +164,7 @@ heap_size = heap_size + <span class="hljs-number">1</span>;
 } 
 HEAP_INCREASE_KEY(A, heap_size, key); }
 </code></pre>
-<p><strong>EXTRACT-MAX(S):</strong> removes and returns element of S with largest key <strong>O($log{n}$)</strong></p>
+<p><strong>EXTRACT-MAX(S):</strong> removes and returns element of S with largest key <strong>O(<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mi>o</mi><mi>g</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">log{n}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord"><span class="mord mathnormal">n</span></span></span></span></span></eq>)</strong></p>
 <pre class="hljs"><code><span class="hljs-type">int</span> <span class="hljs-title function_">ExtractMax</span><span class="hljs-params">(A,n)</span>{
 <span class="hljs-type">int</span> mx = A[<span class="hljs-number">1</span>]
 A[<span class="hljs-number">1</span>] = A[n];
@@ -173,7 +173,7 @@ maxheapify(A,<span class="hljs-number">1</span>,n<span class="hljs-number">-1</s
 }
 </code></pre>
 <p><strong>MAXIMUM(S):</strong> returns element of S with largest key <strong>O(1)</strong></p>
-<p><strong>INCREASE-KEY(S, x, k)</strong>: increases value of element x’s key to k (Assume k ≥ x’s current key value) O($log{n}$)</p>
+<p><strong>INCREASE-KEY(S, x, k)</strong>: increases value of element x’s key to k (Assume k ≥ x’s current key value) O(<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mi>o</mi><mi>g</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">log{n}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord"><span class="mord mathnormal">n</span></span></span></span></span></eq>)</p>
 <pre class="hljs"><code>IncreaseKey(<span class="hljs-type">int</span> A[], <span class="hljs-type">int</span> i, <span class="hljs-type">int</span> key){
 <span class="hljs-keyword">if</span> key &lt; A[i]
  	<span class="hljs-built_in">cerr</span> &lt;&lt; “new key is smaller than current key”;
