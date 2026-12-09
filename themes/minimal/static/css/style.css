@@ -580,6 +580,14 @@ body {
     line-height: 1.7;
 }
 
+.post-content img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 1.2rem auto;
+    border-radius: 8px;
+}
+
 .post-content h2 {
     color: var(--text-dark);
     margin-top: 2rem;

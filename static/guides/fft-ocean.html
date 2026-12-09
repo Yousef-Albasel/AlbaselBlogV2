@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FFT ocean waves</title>
+<meta name="claude:search" content="Illustrated video plan explaining FFT ocean simulation as described by Tessendorf. A live demo builds a Phillips spectrum, evolves it with the deep water dispersion relation and runs an inverse FFT in JavaScript to animate a 64 by 64 ocean patch, with wind speed, wind direction and choppiness controls and a spectrum view. Milestones cover sums of waves, the spectrum, dispersion, the FFT, choppy waves, normals, tiling and cascades.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-atmos">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos" aria-current=page>Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>FFT oceans: thousands of waves for the price of one transform</h1><p>Real seas are the sum of countless waves with different lengths, directions and speeds. Tessendorf's method draws their sizes from an ocean spectrum, moves each one at the speed physics gives it, and adds them all up with an inverse fast Fourier transform. This demo runs a real 64 by 64 FFT in your browser.</p></div>
+      <div class="facts">
+        <div><b>Length</b>17 to 20 minutes, 6 milestones</div>
+        <div><b>Audience</b>Knows what a sine wave and a complex number are</div>
+        <div><b>Builds on</b>The Fresnel water video, Fourier series intuition</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Sum of waves</a><a href="#m2">2 Spectrum</a><a href="#m3">3 Dispersion</a><a href="#m4">4 FFT</a><a href="#m5">5 Choppy</a><a href="#m6">6 Tiling</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="oc" aria-label="An animated ocean surface from an inverse FFT, with its spectrum in a corner"></canvas></div>
+<div class="ctrls">
+<label>Wind speed <input type="range" id="ocV" min="4" max="30" value="14"><output id="ocVO">14 m/s</output></label>
+<label>Wind direction <input type="range" id="ocD" min="0" max="360" value="30"><output id="ocDO">30°</output></label>
+<label>Choppiness <input type="range" id="ocC" min="0" max="100" value="60"><output id="ocCO">0.60</output></label>
+<label><input type="checkbox" id="ocS" checked> Show spectrum</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. A patch of sea moving in a way no hand-placed sine waves manage: groups of waves build and fade, and steep crests lean forward. Raise the wind and the swell grows. Say: "Every film ocean since Titanic starts from this idea, and it runs in a browser tab."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="fft-ocean" data-files="js/fft-ocean.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>One frame of an FFT ocean</h2><p>The spectrum is generated once. Every frame only advances phases and runs the inverse transforms.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 280" role="img" aria-label="FFT ocean: wind and random numbers build an initial spectrum once; each frame the spectrum is advanced in time and inverse FFTs produce heights, displacements and slopes"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="30" width="180" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="110.0" y="60.0" text-anchor="middle" font-weight="600">Wind</text><text x="110.0" y="78.0" text-anchor="middle" opacity=".75">speed, direction</text><rect x="20" y="170" width="180" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="110.0" y="200.0" text-anchor="middle" font-weight="600">Random numbers</text><text x="110.0" y="218.0" text-anchor="middle" opacity=".75">Gaussian, fixed seed</text><rect x="260" y="100" width="200" height="80" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="360.0" y="126.0" text-anchor="middle" font-weight="600">Initial spectrum h₀(k)</text><text x="360.0" y="144.0" text-anchor="middle" opacity=".75">Phillips or JONSWAP,</text><text x="360.0" y="162.0" text-anchor="middle" opacity=".75">computed once</text><rect x="520" y="100" width="200" height="80" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="620.0" y="126.0" text-anchor="middle" font-weight="600">Advance in time</text><text x="620.0" y="144.0" text-anchor="middle" opacity=".75">h(k,t), ω = √(g|k|)</text><text x="620.0" y="162.0" text-anchor="middle" opacity=".75">every frame</text><rect x="780" y="20" width="200" height="60" rx="8" fill="var(--acc)"/><text x="880.0" y="45.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Inverse FFT</text><text x="880.0" y="63.0" text-anchor="middle" opacity=".75" fill="var(--accink)">height</text><rect x="780" y="110" width="200" height="60" rx="8" fill="var(--acc)"/><text x="880.0" y="135.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Inverse FFT × 2</text><text x="880.0" y="153.0" text-anchor="middle" opacity=".75" fill="var(--accink)">horizontal displacement</text><rect x="780" y="200" width="200" height="60" rx="8" fill="var(--acc)"/><text x="880.0" y="225.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Inverse FFT × 2</text><text x="880.0" y="243.0" text-anchor="middle" opacity=".75" fill="var(--accink)">slopes for normals</text><path d="M200 65H230V125H258" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M200 205H230V155H258" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M460 140H518" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M720 120H750V50H778" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M720 140H778" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M720 160H750V230H778" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>On a GPU each inverse FFT of a 256² grid takes a fraction of a millisecond in a compute shader.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 2:30</div><h2>Start from a sum of waves</h2><p>The Fresnel water video summed five sine waves. Real seas need thousands, each with its own direction, wavelength, height and phase. Summing them directly per vertex is too slow. Two insights fix that: physics tells us which waves to use and how fast they move, and the FFT adds them all up in N log N time.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 3:00</div><h2>An ocean spectrum says how big each wave is</h2><p>Oceanographers measured how wave energy depends on wavelength and wind. Tessendorf (2001) used the Phillips spectrum: energy grows with wind speed, peaks at a wavelength set by it (L = V² / g), and is strongest along the wind direction. Multiply its square root by Gaussian random numbers and you have one random sea.</p><p>The inset in the demo is this spectrum: the centre is long waves, the edges short ones. Turn the wind: it rotates.</p></div>
+  <div class="side"><pre>float phillips(vec2 k, vec2 windDir, float V) {
+    float kl = length(k); if (kl &lt; 1e-4) return 0.0;
+    float L = V * V / 9.81;
+    float kw = dot(k / kl, windDir);
+    return A * exp(-1.0 / (kl * L * kl * L)) / pow(kl, 4.0) * kw * kw;
+}
+// h0(k) = (xi_r + i xi_i) / sqrt(2) * sqrt(phillips(k))</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 2:00</div><h2>Each wave moves at its own speed</h2><p>In deep water a wave of wavenumber k travels with angular frequency ω = √(g k): long waves are faster. Each frame, rotate each complex amplitude by ωt. Pairing k with −k keeps the result real. That mix of speeds is what makes wave groups form and fade, which hand-made sine sums miss.</p></div>
+  <div class="side"><pre>// per frequency, each frame
+float w = sqrt(9.81 * length(k));
+complex h = h0[k] * cexp(i * w * t) + conj(h0[-k]) * cexp(-i * w * t);</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 3:00</div><h2>The inverse FFT adds them all up</h2><p>The height at every grid point is the sum over all waves of h(k,t)·e^(ik·x). That is exactly an inverse discrete Fourier transform. The FFT computes all N² points in N² log N operations instead of N⁴: for 256², about half a million operations instead of four billion.</p><p>Do rows, then columns, with the radix-2 butterfly. On the GPU it is a few compute passes with a ping-pong buffer.</p></div>
+  <div class="side"><pre>// one radix-2 pass (iterative, in place) over a row of N complex values
+for (int len = 2; len &lt;= N; len &lt;&lt;= 1) {
+    float ang = 2.0 * PI / len;                    // + for inverse
+    for (int i = 0; i &lt; N; i += len)
+        for (int j = 0; j &lt; len / 2; ++j) {
+            complex w = cexp(i * ang * j);
+            complex u = a[i + j], v = a[i + j + len / 2] * w;
+            a[i + j] = u + v; a[i + j + len / 2] = u - v;
+        }
+}</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 2:00</div><h2>Choppy waves: move points sideways</h2><p>Pure height fields give round, sine-like crests. Real crests are sharp and troughs are wide. Tessendorf's fix: also displace each point horizontally by −i k/|k| × h, another pair of FFTs. Points crowd together at crests and spread out in troughs. Push choppiness in the demo. Too much and the surface folds through itself: the Jacobian of the displacement goes negative, which is also a good place to spawn foam.</p></div>
+  <div class="side"><pre>complex dx = -i * (k.x / length(k)) * h;   // inverse FFT -&gt; displacement x
+complex dz = -i * (k.y / length(k)) * h;
+vec3 pos = vec3(x + lambda * Dx, H, z + lambda * Dz);
+float J = (1.0 + lambda * dDx_dx) * (1.0 + lambda * dDz_dz) - lambda * lambda * dDx_dz * dDz_dx;
+float foam = saturate(-J + bias);</pre></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 2:00</div><h2>Normals, tiling and cascades</h2><ul><li>Slopes come from more FFTs of i k × h, or finite differences of the height map, then the normal feeds the same Fresnel shading as our pond.</li><li>The result tiles seamlessly, so one patch covers the whole sea. Tiling shows from above; fix it with two or three cascades of different patch sizes added together (as in Sea of Thieves and Atlas).</li><li>Far away, fade the geometry and keep only the normal map.</li></ul></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>A sea is a sum of many waves.</li><li>The Phillips spectrum gives each wave its size from the wind.</li><li>ω = √(gk): each wave advances at its own speed.</li><li>An inverse FFT adds all waves at all points at once.</li><li>Horizontal displacement makes choppy crests; cascades hide tiling.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>Real ocean footage from a boat.</li><li>The demo at low and high wind.</li><li>Choppiness pushed until the surface folds.</li><li>A tiled patch from above, then with two cascades.</li></ul>
+  <h3>Further reading</h3><ul><li>Tessendorf, Simulating Ocean Water (SIGGRAPH course notes, 2001).</li><li>Horvath, Empirical Directional Wave Spectra for Computer Graphics (DigiPro 2015).</li><li>Flügge, Realtime GPGPU FFT Ocean Water Simulation (2017).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="volumetric-clouds.html">Previous: Volumetric clouds and fog</a><a href="impostors.html">Next: Impostors and octahedral billboards</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/fft-ocean.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

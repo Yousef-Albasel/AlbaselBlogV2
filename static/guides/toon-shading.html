@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toon shading and outlines</title>
+<meta name="claude:search" content="Illustrated video plan explaining toon (cel) shading and outlines. A live WebGL demo raymarches a small scene and switches between smooth and banded lighting, with band count, rim light, hard specular, outline width and light direction controls. Milestones cover Lambert to bands, ramp textures, hard highlights and rim light, inverted hull outlines, screen-space edge detection, and art direction such as hand-edited normals.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-retro">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro" aria-current=page>Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Toon shading: cartoon lighting from a few lines of shader</h1><p>Cel shading takes ordinary lighting and quantises it into a few flat bands, then adds an ink line around the shapes. The idea is simple. Doing it well, with clean bands, controlled shadows and steady outlines, is where games like Zelda: Breath of the Wild and Guilty Gear put their effort.</p></div>
+      <div class="facts">
+        <div><b>Length</b>13 to 16 minutes, 6 milestones</div>
+        <div><b>Audience</b>Has written a Lambert shader</div>
+        <div><b>Builds on</b>Lambert diffuse, normals, the SDF video for the demo</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Bands</a><a href="#m2">2 Ramps</a><a href="#m3">3 Highlights</a><a href="#m4">4 Inverted hull</a><a href="#m5">5 Screen edges</a><a href="#m6">6 Art direction</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="toon" aria-label="A small scene rendered with cartoon lighting and outlines"></canvas></div>
+<div class="ctrls">
+<label><input type="radio" name="toM" value="0"> Smooth</label><label><input type="radio" name="toM" value="1" checked> Toon</label>
+<label>Bands <input type="range" id="toB" min="2" max="5" value="3"><output id="toBO">3</output></label>
+<label>Outline <input type="range" id="toW" min="0" max="40" value="14"><output id="toWO">1.4</output></label>
+<label>Light <input type="range" id="toL" min="-180" max="180" value="40"><output id="toLO">40°</output></label>
+<label><input type="checkbox" id="toR" checked> Rim</label>
+<label><input type="checkbox" id="toS" checked> Hard highlight</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. The same scene twice: smooth lighting, then toon. Drag the light around and the bands sweep over the shapes. Say: "Cartoon lighting is ordinary lighting with a staircase applied. The hard part is everything after that."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="toon-shading" data-files="js/toon-shading.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>A toon shader, step by step</h2><p>The lighting maths is the same as usual. Toon shading changes how the results become colour, and adds a separate outline pass.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 250" role="img" aria-label="Toon pipeline: N dot L with shadows is quantised into bands, highlight and rim are thresholded, applied to per-material base colours, and an outline pass is composited on top"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="90" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="120.0" text-anchor="middle" font-weight="600">N · L</text><text x="105.0" y="138.0" text-anchor="middle" opacity=".75">plus shadows</text><rect x="240" y="20" width="200" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="340.0" y="41.0" text-anchor="middle" font-weight="600">Quantise</text><text x="340.0" y="59.0" text-anchor="middle" opacity=".75">step() or a ramp</text><text x="340.0" y="77.0" text-anchor="middle" opacity=".75">texture</text><rect x="240" y="160" width="200" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="340.0" y="181.0" text-anchor="middle" font-weight="600">Highlight + rim</text><text x="340.0" y="199.0" text-anchor="middle" opacity=".75">thresholded specular,</text><text x="340.0" y="217.0" text-anchor="middle" opacity=".75">fresnel edge</text><rect x="500" y="90" width="190" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="595.0" y="111.0" text-anchor="middle" font-weight="600">Base colour</text><text x="595.0" y="129.0" text-anchor="middle" opacity=".75">lit and shadow tones</text><text x="595.0" y="147.0" text-anchor="middle" opacity=".75">per material</text><rect x="760" y="20" width="220" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="870.0" y="41.0" text-anchor="middle" font-weight="600">Outline pass</text><text x="870.0" y="59.0" text-anchor="middle" opacity=".75">inverted hull or</text><text x="870.0" y="77.0" text-anchor="middle" opacity=".75">screen-space edges</text><rect x="760" y="160" width="220" height="70" rx="8" fill="var(--acc)"/><text x="870.0" y="199.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Final image</text><path d="M190 125H215V55H238" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M190 125H215V195H238" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M440 55H470V115H498" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M440 195H470V140H498" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M690 125H730V195H758" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M870 90V158" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Most of the art is in the colour choices: shadow tones are picked by hand, not computed as darker versions of the lit colour.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 2:00</div><h2>From smooth light to bands</h2><p>Lambert gives a smooth value from 0 to 1. Round it to a few levels and every surface gets flat areas of light with sharp boundaries. Smoothstep over a narrow width instead of a hard step keeps the edge anti-aliased.</p></div>
+  <div class="side"><pre>float ndl = max(dot(N, L), 0.0) * shadow;
+float bands = 3.0;
+float q = floor(ndl * bands) / (bands - 1.0);            // hard
+// anti-aliased version of one threshold
+float w = fwidth(ndl);
+float lit = smoothstep(0.5 - w, 0.5 + w, ndl);</pre></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:00</div><h2>Ramp textures and art-directed shadow colour</h2><p>Instead of a formula, look the light value up in a small 1D texture painted by an artist. Bands can have different widths, and the shadow side can shift hue (cool purple shadows on a warm lit side) rather than just get darker. Many games pick per-material shadow colours by hand.</p></div>
+  <div class="side"><pre>vec3 ramp = texture(uRamp, vec2(ndl, 0.5)).rgb;   // 64 x 1 texture
+vec3 col  = mix(uShadowTint, uBaseColor, ramp);</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 2:00</div><h2>Hard highlights and rim light</h2><ul><li>Threshold the specular term into one crisp shape. Stylised highlights are often stretched or textured.</li><li>A rim light brightens edges facing away from the viewer, using a Fresnel-like term. It separates characters from the background. Tick "Rim" in the demo.</li></ul></div>
+  <div class="side"><pre>float spec = step(0.92, pow(max(dot(N, H), 0.0), 32.0));
+float rim  = smoothstep(0.62, 0.66, 1.0 - max(dot(N, V), 0.0)) * smoothstep(0.0, 0.2, ndl);</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 3:00</div><h2>Outlines with an inverted hull</h2><p>The classic method: draw the mesh a second time, pushed out along its normals, with front faces culled, in the outline colour. Only the back of the slightly bigger copy shows, as a line around the silhouette. Cheap and controllable per object; width can vary with vertex colours for a brush look.</p><p>Problems: hard edges with split normals open gaps (use smoothed normals stored separately), and width needs scaling with distance.</p></div>
+  <div class="side"><pre>// outline pass, cull FRONT faces
+vec3 p = pos + smoothNormal * uOutlineWidth * distanceScale;
+gl_Position = uProj * uView * uModel * vec4(p, 1.0);
+// fragment: fragColor = uInkColor;</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 2:30</div><h2>Outlines from the depth and normal buffers</h2><p>A post-process alternative: compare each pixel's depth and normal with its neighbours (Sobel or Roberts cross). Big jumps are edges. One pass covers the whole scene and catches inner creases, but line width is harder to control and thin objects can flicker.</p><p>The demo uses a third option that only works for raymarching: a ray that passes close to a surface without hitting it is on the silhouette.</p></div>
+  <div class="side"><pre>float d0 = depth(uv), d1 = depth(uv + texel), d2 = depth(uv + vec2(texel.x, -texel.y));
+vec3  n0 = normal(uv), n1 = normal(uv + texel);
+float edge = step(0.02 * d0, abs(d0 - d1) + abs(d0 - d2)) + step(0.4, 1.0 - dot(n0, n1));</pre></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 1:30</div><h2>Where it gets hard</h2><ul><li>Faces: ordinary normals make blotchy shadow shapes. Artists edit normals by hand or transfer them from a sphere (Guilty Gear Xrd, GDC 2015).</li><li>Shadow maps produce noisy band edges: blur or threshold them on their own.</li><li>Consistent line width across distances and resolutions.</li></ul></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Quantise N · L into bands, anti-aliased with fwidth.</li><li>Use ramp textures and hand-picked shadow colours.</li><li>Threshold highlights; add a rim light.</li><li>Outlines: inverted hull, or depth and normal edges.</li><li>Good toon art comes from edited normals and colour choices.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>Breath of the Wild, Guilty Gear Xrd, and a cel-shaded indie game.</li><li>This page's demo switching smooth and toon.</li><li>The inverted hull shown in wireframe.</li></ul>
+  <h3>Further reading</h3><ul><li>Motomura, Guilty Gear Xrd's Art Style: The X Factor Between 2D and 3D (GDC 2015).</li><li>Gooch et al., A Non-Photorealistic Lighting Model (SIGGRAPH 1998).</li><li>Decaudin, Cartoon-Looking Rendering of 3D Scenes (1996).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="ps1-wobble.html">Previous: The PS1 look</a><a href="index.html">Back to the overview</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/toon-shading.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

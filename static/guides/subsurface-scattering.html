@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subsurface scattering</title>
+<meta name="claude:search" content="Illustrated video plan explaining subsurface scattering in real-time rendering. A live WebGL demo lights a wax candle and sphere from a movable light and switches between Lambert, wrap lighting and thickness-based transmission. Milestones cover the physics, wrap lighting, screen-space diffusion for skin, transmission through thin parts and the cost.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-surfaces">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces" aria-current=page>Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Subsurface scattering: why skin, wax and leaves glow</h1><p>Skin, wax, marble and leaves let light in. It scatters around under the surface and leaves somewhere else, softening shading and making thin parts glow when lit from behind. Games approximate it with wrapped lighting, blurring the lighting on screen, and a thickness-based transmission term.</p></div>
+      <div class="facts">
+        <div><b>Length</b>14 to 17 minutes, 5 milestones</div>
+        <div><b>Audience</b>Knows Lambert diffuse lighting</div>
+        <div><b>Builds on</b>Diffuse lighting, normals, a little about light absorption</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Physics</a><a href="#m2">2 Wrap</a><a href="#m3">3 Screen space</a><a href="#m4">4 Transmission</a><a href="#m5">5 Leaves and wax</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="sss" aria-label="A wax candle and a sphere lit from a movable light"></canvas></div>
+<div class="ctrls">
+<label><input type="radio" name="sssM" value="0"> Lambert</label><label><input type="radio" name="sssM" value="1"> Wrap lighting</label><label><input type="radio" name="sssM" value="2" checked> Wrap + transmission</label>
+<label>Light angle <input type="range" id="sssA" min="0" max="360" value="110"><output id="sssAO">110°</output></label>
+<label>Scatter distance <input type="range" id="sssD" min="5" max="100" value="45"><output id="sssDO">0.45</output></label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. Move the light behind the candle: in Lambert mode the candle goes black; with transmission the thin top glows orange. Say: "Light does not stop at the surface of wax. Or skin. Or the leaves in our game."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="subsurface-scattering" data-files="js/subsurface-scattering.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>Three approximations and where they run</h2><p>Each one fakes a different part of the same physics. Games often use all three on one character.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 980 260" role="img" aria-label="Subsurface scattering approximations: wrap lighting, screen-space diffusion and transmission each model part of light scattering inside a material"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="90" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="111.0" text-anchor="middle" font-weight="600">Light enters</text><text x="105.0" y="129.0" text-anchor="middle" opacity=".75">scatters inside,</text><text x="105.0" y="147.0" text-anchor="middle" opacity=".75">leaves elsewhere</text><rect x="260" y="10" width="220" height="60" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="370.0" y="35.0" text-anchor="middle" font-weight="600">Wrap lighting</text><text x="370.0" y="53.0" text-anchor="middle" opacity=".75">per pixel, soft terminator</text><rect x="260" y="100" width="220" height="60" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="370.0" y="125.0" text-anchor="middle" font-weight="600">Screen-space diffusion</text><text x="370.0" y="143.0" text-anchor="middle" opacity=".75">blur lighting by profile</text><rect x="260" y="190" width="220" height="60" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="370.0" y="215.0" text-anchor="middle" font-weight="600">Transmission</text><text x="370.0" y="233.0" text-anchor="middle" opacity=".75">thickness toward light</text><rect x="560" y="100" width="170" height="60" rx="8" fill="var(--acc)"/><text x="645.0" y="134.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Combined</text><rect x="790" y="100" width="170" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="875.0" y="134.0" text-anchor="middle" font-weight="600">Skin, wax, leaves</text><path d="M190 110H225V40H258" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M190 125H258" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M190 140H225V220H258" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M480 40H520V115H558" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M480 130H558" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M480 220H520V145H558" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M730 130H788" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Wrap and transmission are per pixel; screen-space diffusion is a post pass over the lit image.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 2:30</div><h2>What actually happens</h2><p>Light hitting skin mostly does not bounce off the top. It goes in, bounces off cells and fibres many times, is partly absorbed, and comes out a few millimetres away. Red light travels furthest in skin, blue the least, which is why the edge of a shadow on skin is red and why backlit ears glow red.</p><p>The full model is a BSSRDF: light entering at one point and leaving at another. Too expensive in real time, so games fake its visible effects.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:00</div><h2>Wrap lighting: soften the terminator</h2><p>Lambert lighting cuts to black exactly where the surface turns away from the light. Light scattering under the surface reaches a bit past that line. Wrap lighting shifts and rescales the dot product so the falloff wraps around. Tinting the wrapped part red gives the warm shadow edge of skin.</p></div>
+  <div class="side"><pre>float NdotL = dot(N, L);
+float wrap = 0.5;                                  // 0 = Lambert
+float diffuse = max((NdotL + wrap) / (1.0 + wrap), 0.0);
+// coloured terminator: red wraps further than blue
+vec3 wrapRGB = vec3(0.6, 0.3, 0.2);
+vec3 d = max((NdotL + wrapRGB) / (1.0 + wrapRGB), 0.0);</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 3:00</div><h2>Screen-space diffusion for skin</h2><p>The standard in games for faces (Jimenez et al. 2009, 2015). Render diffuse lighting to a buffer, then blur it across the skin with a kernel shaped like skin's diffusion profile: wide in red, narrow in blue. The blur width is scaled by depth, so it stays a fixed size in millimetres on the face, and it stops at depth edges so the face does not bleed into the background.</p><ul><li>Separable: one horizontal and one vertical pass.</li><li>Only applied where a stencil marks skin.</li><li>Specular is added after the blur so it stays sharp.</li></ul></div>
+  <div class="side"><pre>// one direction of a separable SSS blur
+vec3 sum = texture(diffuse, uv).rgb * kernel[0].rgb;
+float scale = sssWidth / linearDepth(uv);           // world-size blur
+for (int i = 1; i &lt; N; ++i) {
+    vec2 o = dir * kernel[i].a * scale;
+    vec3 c = texture(diffuse, uv + o).rgb;
+    float dz = abs(linearDepth(uv + o) - linearDepth(uv));
+    c = mix(c, texture(diffuse, uv).rgb, clamp(dz * follow, 0.0, 1.0)); // stop at edges
+    sum += c * kernel[i].rgb;
+}</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 3:00</div><h2>Transmission: light through thin parts</h2><p>When the light is behind, thin parts glow: ears, fingers, leaves, a candle's tip. Estimate how much material the light passes through to reach the point. Options:</p><ul><li>A baked thickness map (Frostbite's approach, Barré-Brisebois 2011).</li><li>The shadow map: the difference between the depth the light sees and the point's own depth is the thickness.</li><li>In this raymarched demo, march through the shape toward the light.</li></ul><p>Then attenuate exponentially with thickness, coloured so red survives longest, and brighten it when the viewer looks toward the light.</p></div>
+  <div class="side"><pre>float thickness = ShadowDepthBehind(worldPos) ;      // or a baked map
+vec3 sigma = vec3(1.0, 2.6, 5.0) / scatterDistance;  // red travels furthest
+vec3 trans = exp(-sigma * thickness);
+float look = pow(clamp(dot(V, -L), 0.0, 1.0), 4.0) * 0.8 + 0.2;
+color += albedo * lightColor * trans * look;</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 1:30</div><h2>Leaves, wax and foliage in games</h2><p>Foliage usually skips the blur and uses only a transmission term with a constant thickness, often stored per vertex or in a texture channel. That is what the crop and grass shaders in Hearth and Harvest do with their small "subsurface" term. Wax and jade need more wrap and a smaller absorption.</p></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Light enters, scatters and exits elsewhere; red travels furthest in skin.</li><li>Wrap lighting softens and tints the shadow edge.</li><li>Screen-space diffusion blurs lighting with a skin profile.</li><li>Transmission uses thickness toward the light.</li><li>Foliage often needs only transmission.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>A backlit hand or ear (real footage).</li><li>A character face with SSS off and on.</li><li>A candle in the demo with the light moving behind it.</li><li>Leaves in a game lit from behind.</li></ul>
+  <h3>Further reading</h3><ul><li>Jimenez et al., Separable Subsurface Scattering (Computer Graphics Forum, 2015).</li><li>Barré-Brisebois, Bouchard, Approximating Translucency for a Fast, Cheap and Convincing Subsurface Scattering Look (GDC 2011).</li><li>d'Eon, Luebke, Advanced Techniques for Realistic Real-Time Skin Rendering (GPU Gems 3, ch. 14).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="parallax-occlusion.html">Previous: Parallax occlusion mapping</a><a href="signed-distance-fields.html">Next: Signed distance fields</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/subsurface-scattering.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth renderer videos</title>
+<meta name="claude:search" content="Overview of three illustrated video plans about a farming game's OpenGL renderer: stable shadow mapping, a procedural day and night sky, and Fresnel water. Shows a diagram of one rendered frame and links to a page per technique, each with live interactive demos, code snippets and milestones for the video.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-index">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html" aria-current="page">Overview</a><a href="shadows.html">Stable shadows</a><a href="sky.html">Day and night</a><a href="water.html">Fresnel water</a><a href="index.html#library">Topics library</a></nav>
+    <div class="hero">
+      <div>
+        <h1>Video plans for real-time graphics, from our renderer to the state of the art</h1>
+        <p>Each page is a full plan for one video: the hook, the milestones in order, what to say, short code, and live demos you can record or use to check your understanding. Three pages take apart the Hearth and Harvest renderer; twenty more cover techniques used across modern games.</p>
+      </div>
+      <div class="facts">
+        <div><b>Engine</b>Custom C++, OpenGL 3.3, GLSL 330</div>
+        <div><b>Shaders covered</b><code>depth</code> <code>sky</code> <code>water</code> and the shared lighting block</div>
+        <div><b>Suggested order</b>The three game videos first, then the library in any order. Each page links to the next.</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band sys">
+  <div class="wrap">
+    <h2>One frame, start to finish</h2>
+    <p>Everything starts from two inputs, the game clock and the camera. The scene turns them into a small set of values that every shader reads, the shadow pass runs first so its depth texture is ready, and the water is drawn last because it blends over what is under it. The coloured parts are what each video explains.</p>
+    <div class="legend"><span><i style="background:#1f45d6"></i>Stable shadow mapping</span><span><i style="background:#c94f22"></i>Day and night cycle</span><span><i style="background:#0c6f7a"></i>Fresnel water</span><span><i style="border:1.5px solid currentColor"></i>Shared by all three</span></div>
+    <div class="scroll">
+    <figure style="min-width:880px">
+    <svg viewBox="0 0 1100 520" role="img" aria-label="Frame diagram: game clock and camera feed the scene, which fills shared frame uniforms; the shadow depth pass runs first and writes the shadow map; sky, world and water passes read the uniforms and draw to the screen.">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+        <!-- inputs -->
+        <g fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x="20" y="58" width="170" height="60" rx="8"/><rect x="20" y="238" width="170" height="60" rx="8"/><rect x="20" y="388" width="170" height="60" rx="8"/>
+        </g>
+        <text x="105" y="84" text-anchor="middle" font-weight="600">Game clock</text><text x="105" y="103" text-anchor="middle" opacity=".7">hour of day, wind time</text>
+        <text x="105" y="264" text-anchor="middle" font-weight="600">Camera</text><text x="105" y="283" text-anchor="middle" opacity=".7">position, forward</text>
+        <text x="105" y="414" text-anchor="middle" font-weight="600">Village lanterns</text><text x="105" y="433" text-anchor="middle" opacity=".7">props with a light</text>
+        <!-- scene -->
+        <g fill="none" stroke-width="2">
+          <rect x="250" y="30" width="200" height="64" rx="8" stroke="#c94f22"/><rect x="250" y="130" width="200" height="64" rx="8" stroke="#c94f22"/>
+          <rect x="250" y="238" width="200" height="64" rx="8" stroke="#1f45d6"/><rect x="250" y="388" width="200" height="64" rx="8" stroke="#c94f22"/>
+        </g>
+        <text x="350" y="57" text-anchor="middle" font-weight="600">SkyColorsAt(hour)</text><text x="350" y="76" text-anchor="middle" opacity=".7">zenith, horizon, night</text>
+        <text x="350" y="157" text-anchor="middle" font-weight="600">Sun path</text><text x="350" y="176" text-anchor="middle" opacity=".7">direction, light colours</text>
+        <text x="350" y="265" text-anchor="middle" font-weight="600">ShadowMap::Fit</text><text x="350" y="284" text-anchor="middle" opacity=".7">snapped lightSpace box</text>
+        <text x="350" y="415" text-anchor="middle" font-weight="600">Nearest 16 lanterns</text><text x="350" y="434" text-anchor="middle" opacity=".7">at night only</text>
+        <!-- input arrows -->
+        <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#ar)">
+          <path d="M190 80H215V62H248"/><path d="M215 80V162H248"/><path d="M190 268H248"/><path d="M350 194V236"/><path d="M190 418H248"/><path d="M120 298V330H230V405H248" stroke-dasharray="4 4"/>
+        </g>
+        <text x="380" y="222" opacity=".75">sun direction</text>
+        <text x="138" y="347" opacity=".75">distance</text>
+        <!-- bus -->
+        <rect x="510" y="30" width="200" height="460" rx="10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/>
+        <text x="610" y="56" text-anchor="middle" font-weight="600">Frame uniforms</text>
+        <text x="610" y="74" text-anchor="middle" opacity=".7">set once, read by every shader</text>
+        <g opacity=".9">
+          <text x="528" y="112" fill="#c94f22">skyZenith, skyHorizon</text><text x="528" y="134" fill="#c94f22">fogColor = horizon</text><text x="528" y="156" fill="#c94f22">ambient, groundAmbient</text>
+          <text x="528" y="190" fill="#c94f22">lightDirection, lightColor</text>
+          <text x="528" y="262" fill="#1f45d6">lightSpace</text><text x="528" y="284" fill="#1f45d6">shadowMap (texture)</text>
+          <text x="528" y="330">windTime</text>
+          <text x="528" y="418" fill="#c94f22">pointLightPos[16]</text><text x="528" y="440" fill="#c94f22">pointLightColor[16]</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#ar)"><path d="M450 62H508"/><path d="M450 162H508"/><path d="M450 270H508"/><path d="M450 420H508"/></g>
+        <!-- passes -->
+        <g fill="none" stroke-width="2">
+          <rect x="770" y="30" width="200" height="74" rx="8" stroke="#1f45d6"/><rect x="770" y="140" width="200" height="64" rx="8" stroke="#c94f22"/>
+          <rect x="770" y="240" width="200" height="120" rx="8" stroke="currentColor" stroke-width="1.4"/><rect x="770" y="396" width="200" height="74" rx="8" stroke="#0c6f7a"/>
+        </g>
+        <text x="870" y="56" text-anchor="middle" font-weight="600">1  Shadow depth pass</text><text x="870" y="75" text-anchor="middle" opacity=".7">depth.shader, from the sun</text><text x="870" y="93" text-anchor="middle" opacity=".7">trees sway, leaves cut out</text>
+        <text x="870" y="167" text-anchor="middle" font-weight="600">2  Sky</text><text x="870" y="186" text-anchor="middle" opacity=".7">sky.shader, fullscreen</text>
+        <text x="870" y="266" text-anchor="middle" font-weight="600">3  World</text><text x="870" y="285" text-anchor="middle" opacity=".7">terrain, grass, crops,</text><text x="870" y="303" text-anchor="middle" opacity=".7">flowers, props, villagers</text>
+        <text x="870" y="327" text-anchor="middle" font-size="12" opacity=".8">SunShadow, HemisphereAmbient,</text><text x="870" y="344" text-anchor="middle" font-size="12" opacity=".8">ApplyFog, PointLights</text>
+        <text x="870" y="422" text-anchor="middle" font-weight="600">4  Water, blended last</text><text x="870" y="441" text-anchor="middle" opacity=".7">water.shader</text><text x="870" y="459" text-anchor="middle" opacity=".7">Fresnel mix of sky and body</text>
+        <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#ar)">
+          <path d="M710 172H768"/><path d="M710 300H768"/><path d="M710 433H768"/><path d="M710 52H768"/>
+        </g>
+        <path d="M770 88H740V284H712" fill="none" stroke="#1f45d6" stroke-width="2" marker-end="url(#ar)" color="#1f45d6"/>
+        <text x="757" y="122" fill="#1f45d6" font-size="12" transform="rotate(90 757 122)">writes shadow map</text>
+        <!-- screen -->
+        <rect x="1010" y="200" width="76" height="120" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="1048" y="265" text-anchor="middle" font-weight="600">Screen</text>
+        <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#ar)"><path d="M970 172H990V230H1008"/><path d="M970 300H1008"/><path d="M970 433H990V290H1008"/></g>
+      </g>
+    </svg>
+    <figcaption>The shadow pass reads the light box and wind, writes the shadow map, and every later pass samples it. The sky colours reach the sky, the fog on the world and the reflection on the water, which is why the whole scene changes together at dusk.</figcaption>
+    </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="game" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <h2>Hearth and Harvest renderer</h2>
+    <div class="cards">
+      <a class="card" href="shadows.html">
+        <svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" fill="#1f45d6"/><g fill="#ffffff" opacity=".13"><path d="M0 0h320v150H0z" fill="none"/></g>
+          <g stroke="#ffffff" stroke-opacity=".22">
+            <path d="M0 30H320M0 60H320M0 90H320M0 120H320M40 0V150M80 0V150M120 0V150M160 0V150M200 0V150M240 0V150M280 0V150"/>
+          </g>
+          <g fill="#0a1d6b"><rect x="120" y="90" width="40" height="30"/><rect x="160" y="90" width="80" height="30"/><rect x="160" y="60" width="40" height="30"/><rect x="200" y="120" width="40" height="30"/></g>
+          <path d="M70 128L70 70" stroke="#3a2a14" stroke-width="7"/><circle cx="70" cy="56" r="30" fill="#5fae4a"/><circle cx="62" cy="48" r="10" fill="#8fd16e"/>
+        </svg>
+        <div><h3>Stable shadow mapping</h3><p>Why shadows crawl when the camera moves, and the two lines that stop it. Live snapping and bias demos.</p></div>
+      </a>
+      <a class="card" href="sky.html">
+        <svg viewBox="0 0 320 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3f78"/><stop offset=".75" stop-color="#f29a63"/></linearGradient></defs>
+          <rect width="320" height="150" fill="url(#g1)"/><circle cx="210" cy="108" r="34" fill="#ffd9a0" opacity=".35"/><circle cx="210" cy="108" r="14" fill="#fff3d6"/>
+          <g fill="#fff" opacity=".8"><circle cx="40" cy="20" r="1.4"/><circle cx="92" cy="34" r="1.1"/><circle cx="150" cy="14" r="1.2"/><circle cx="280" cy="26" r="1"/></g>
+          <path d="M0 118Q80 104 160 116T320 112V150H0z" fill="#2d4a2b"/>
+        </svg>
+        <div><h3>One clock, one sky</h3><p>A sky with no textures: gradient keyframes, layered sun glow, clouds, stars, fog that matches, and lanterns at night.</p></div>
+      </a>
+      <a class="card" href="water.html">
+        <svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" fill="#0c6f7a"/><rect y="78" width="320" height="72" fill="#0a4f58"/>
+          <path d="M0 78H320" stroke="#bdeff0" stroke-width="2"/><path d="M40 20L160 78L280 20" fill="none" stroke="#ffffff" stroke-width="2.5"/><path d="M160 78L196 140" stroke="#ffffff" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/>
+          <circle cx="40" cy="20" r="6" fill="#ffffff"/><path d="M160 78m-26 0a26 26 0 0 1 4 -14" fill="none" stroke="#ffd27a" stroke-width="2"/>
+        </svg>
+        <div><h3>Fresnel water</h3><p>Why a pond is clear from above and a mirror from the side. Angle slider, wave builder and a live pond shader.</p></div>
+      </a>
+    </div>
+  </div>
+</section>
+<!--TOPICS--><section class="band" id="library" style="border-top:1px solid var(--line)"><div class="wrap"><h2>Graphics topics library</h2><p>Twenty techniques used across modern games, each planned as its own video with live demos. Grouped by subject; every page links to the next.</p><div class="toc"><div id="lighting"><h3><i style="background:#1f45d6"></i>Lighting and shadows</h3><ul><li><a href="cascaded-shadows.html"><b>Cascaded shadow maps</b><em>15 to 18 min</em><span>Several shadow maps, each covering a slice of the view, so near shadows get the texels.</span></a></li><li><a href="virtual-shadow-maps.html"><b>Virtual shadow maps</b><em>16 to 20 min</em><span>A huge sparse shadow map where only the pages the screen needs get rendered and cached.</span></a></li><li><a href="clustered-lighting.html"><b>Clustered and tiled lighting</b><em>14 to 17 min</em><span>Bin lights into a 3D grid over the view so each pixel only loops over the lights near it.</span></a></li><li><a href="spherical-harmonics.html"><b>Spherical harmonics for ambient light</b><em>15 to 18 min</em><span>Store all the light arriving from every direction in nine numbers per colour.</span></a></li><li><a href="gi-probes.html"><b>Screen-space GI and light probes</b><em>16 to 20 min</em><span>Cheap bounced light: a grid of probes that store incoming light, and rays traced in the depth buffer.</span></a></li></ul></div><div id="surfaces"><h3><i style="background:#6b3fa0"></i>Surfaces and materials</h3><ul><li><a href="triplanar-mapping.html"><b>Triplanar mapping</b><em>11 to 14 min</em><span>Texture cliffs, rocks and generated terrain without UVs by projecting from three axes and blending.</span></a></li><li><a href="parallax-occlusion.html"><b>Parallax occlusion mapping</b><em>13 to 16 min</em><span>March a ray through a height map in the pixel shader so a flat wall shows deep bricks.</span></a></li><li><a href="subsurface-scattering.html"><b>Subsurface scattering</b><em>14 to 17 min</em><span>Light enters skin, wax and leaves, scatters inside and comes out somewhere else.</span></a></li><li><a href="signed-distance-fields.html"><b>Signed distance fields</b><em>16 to 20 min</em><span>Describe shapes as &quot;how far am I from the surface&quot;, then march rays, render crisp fonts and soft shadows.</span></a></li></ul></div><div id="atmos"><h3><i style="background:#0c6f7a"></i>Atmosphere and nature</h3><ul><li><a href="physical-sky.html"><b>Physically based sky</b><em>16 to 20 min</em><span>Why the sky is blue and sunsets are red, rendered with Rayleigh and Mie scattering.</span></a></li><li><a href="volumetric-clouds.html"><b>Volumetric clouds and fog</b><em>17 to 20 min</em><span>Raymarch noise through a layer of sky, with Beer-Lambert light and a forward-scattering phase.</span></a></li><li><a href="fft-ocean.html"><b>FFT ocean waves</b><em>17 to 20 min</em><span>Sum thousands of waves from an ocean spectrum with one inverse FFT per frame.</span></a></li><li><a href="impostors.html"><b>Impostors and octahedral billboards</b><em>14 to 17 min</em><span>Replace distant trees with pictures of themselves taken from many angles, picked and blended per view.</span></a></li></ul></div><div id="tricks"><h3><i style="background:#b3261e"></i>Rendering tricks</h3><ul><li><a href="temporal-aa.html"><b>Temporal anti-aliasing</b><em>15 to 18 min</em><span>Spread supersampling over many frames: jitter, reproject, blend, and fight ghosting.</span></a></li><li><a href="virtual-geometry.html"><b>Mesh clusters and virtual geometry</b><em>17 to 20 min</em><span>Nanite-style rendering: split meshes into small clusters, pick detail by screen-space error, cull on the GPU.</span></a></li><li><a href="order-independent-transparency.html"><b>Order-independent transparency</b><em>13 to 16 min</em><span>Why glass and smoke need sorting, when sorting fails, and the tricks that avoid it.</span></a></li><li><a href="gpu-driven-culling.html"><b>Bindless and GPU-driven culling</b><em>15 to 18 min</em><span>Let the GPU decide what to draw: frustum and Hi-Z occlusion culling, compaction and one indirect draw.</span></a></li><li><a href="blue-noise.html"><b>Dithering and blue noise</b><em>12 to 15 min</em><span>Trade banding for noise, and pick the noise your eyes ignore: ordered, white and blue noise compared.</span></a></li></ul></div><div id="retro"><h3><i style="background:#e0a91b"></i>Retro and stylized</h3><ul><li><a href="ps1-wobble.html"><b>The PS1 look</b><em>13 to 16 min</em><span>Why 1990s 3D wobbled and warped: integer vertices, affine textures, no depth buffer, and how to fake it today.</span></a></li><li><a href="toon-shading.html"><b>Toon shading and outlines</b><em>13 to 16 min</em><span>Cel bands, rim light, hard highlights and outlines: how cartoon rendering works and where it gets tricky.</span></a></li></ul></div></div></div></section><!--/TOPICS-->
+<footer class="band"><div class="wrap">Snippets come from the game's <code>src/res/shaders</code>, <code>src/render/ShadowMap.cpp</code> and <code>src/scene/Scene.cpp</code>. Blocks marked simplified are shortened for the screen.</div></footer>
+<script src="js/site.js"></script>
+</body>
+</html>

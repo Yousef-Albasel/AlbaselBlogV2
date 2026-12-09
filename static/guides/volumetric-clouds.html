@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volumetric clouds</title>
+<meta name="claude:search" content="Illustrated video plan explaining volumetric clouds with raymarching. A live WebGL demo marches a layer of fbm noise with Beer-Lambert absorption, a light march toward the sun, a Henyey-Greenstein phase and an optional powder term, with sliders for coverage, density, steps and sun angle. Milestones cover density, absorption, lighting, phase, the powder effect, performance and fog.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-atmos">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos" aria-current=page>Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Volumetric clouds: raymarching a sky full of noise</h1><p>Modern game clouds are not textures. They are density fields made of 3D noise, raymarched per pixel: step through the cloud layer, add up how much light each bit of cloud sends toward the eye, and how much of that survives the cloud in front of it.</p></div>
+      <div class="facts">
+        <div><b>Length</b>17 to 20 minutes, 6 milestones</div>
+        <div><b>Audience</b>Knows what raymarching is</div>
+        <div><b>Builds on</b>Signed distance fields video, fbm noise, Beer-Lambert absorption</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Density</a><a href="#m2">2 Absorption</a><a href="#m3">3 Lighting</a><a href="#m4">4 Phase</a><a href="#m5">5 Powder</a><a href="#m6">6 Performance</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="vcl" aria-label="Raymarched clouds seen from the ground"></canvas></div>
+<div class="ctrls">
+<label>Coverage <input type="range" id="vcC" min="0" max="100" value="52"><output id="vcCO">0.52</output></label>
+<label>Density <input type="range" id="vcD" min="5" max="200" value="60"><output id="vcDO">0.60</output></label>
+<label>Steps <input type="range" id="vcS" min="8" max="64" value="40"><output id="vcSO">40</output></label>
+<label>Sun angle <input type="range" id="vcA" min="-180" max="180" value="20"><output id="vcAO">20°</output></label>
+<label><input type="checkbox" id="vcP" checked> Powder</label>
+<label><input type="checkbox" id="vcL" checked> Light march</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. Clouds drift and light up at their edges when the sun is behind them. Turn off the light march and they become flat cutouts. Say: "No textures, no meshes. Every pixel walks through a cloud made of noise."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="volumetric-clouds" data-files="js/volumetric-clouds.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>One pixel of a cloud renderer</h2><p>A primary march along the view ray, and at each step a short march toward the sun. Production engines render this at quarter resolution and reproject over frames.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 280" role="img" aria-label="Volumetric cloud pixel: density field and sun feed a view march; each step runs a light march and applies phase and powder; the result is accumulated light and transmittance"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="30" width="190" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="115.0" y="51.0" text-anchor="middle" font-weight="600">Density field</text><text x="115.0" y="69.0" text-anchor="middle" opacity=".75">3D fbm, shaped by</text><text x="115.0" y="87.0" text-anchor="middle" opacity=".75">height and coverage</text><rect x="20" y="170" width="190" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="115.0" y="200.0" text-anchor="middle" font-weight="600">Sun</text><text x="115.0" y="218.0" text-anchor="middle" opacity=".75">direction, colour</text><rect x="270" y="100" width="200" height="80" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="370.0" y="126.0" text-anchor="middle" font-weight="600">View march</text><text x="370.0" y="144.0" text-anchor="middle" opacity=".75">N steps through</text><text x="370.0" y="162.0" text-anchor="middle" opacity=".75">the cloud layer</text><rect x="530" y="30" width="200" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="630.0" y="51.0" text-anchor="middle" font-weight="600">Light march</text><text x="630.0" y="69.0" text-anchor="middle" opacity=".75">6 steps toward sun,</text><text x="630.0" y="87.0" text-anchor="middle" opacity=".75">Beer-Lambert</text><rect x="530" y="170" width="200" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="630.0" y="200.0" text-anchor="middle" font-weight="600">Phase + powder</text><text x="630.0" y="218.0" text-anchor="middle" opacity=".75">HG, two lobes</text><rect x="790" y="100" width="190" height="80" rx="8" fill="var(--acc)"/><text x="885.0" y="126.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Pixel</text><text x="885.0" y="144.0" text-anchor="middle" opacity=".75" fill="var(--accink)">Σ light × T,</text><text x="885.0" y="162.0" text-anchor="middle" opacity=".75" fill="var(--accink)">T *= exp(-σ·ρ·dt)</text><path d="M210 65H240V125H268" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M210 205H240V155H268" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M470 125H500V65H528" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M470 155H500V205H528" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M730 65H760V125H788" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M730 205H760V155H788" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>T is the transmittance so far: how much of what lies behind is still visible.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 3:00</div><h2>A density field made of noise</h2><p>Clouds are a density function over 3D space. Start with fractal noise (several octaves of smooth noise), then shape it:</p><ul><li>Restrict it to a layer, say 1.5 to 4 km up, with a height gradient: flat bottoms, rounded tops.</li><li>Coverage: subtract a threshold and keep what is above. The coverage slider in the demo.</li><li>Erode edges with a finer, faster noise (Schneider's Worley "detail" noise in Horizon Zero Dawn).</li><li>Animate by sliding the noise with wind.</li></ul></div>
+  <div class="side"><pre>float density(vec3 p) {
+    float h = (p.y - cloudBottom) / (cloudTop - cloudBottom);     // 0..1 in the layer
+    float shape = smoothstep(0.0, 0.15, h) * smoothstep(1.0, 0.6, h);
+    float n = fbm(p * 0.0006 + wind * time);
+    return max(n * shape - (1.0 - coverage), 0.0) * densityScale;
+}</pre></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:30</div><h2>Beer-Lambert along the view ray</h2><p>Walk the view ray through the layer. At each step, the cloud there blocks some of what is behind it: transmittance is multiplied by <code>exp(-σ × density × step)</code>. Stop early when transmittance is close to zero: nothing behind matters any more.</p></div>
+  <div class="side"><pre>float T = 1.0; vec3 light = vec3(0.0);
+for (int i = 0; i &lt; STEPS; ++i) {
+    float d = density(p);
+    if (d &gt; 0.0) {
+        vec3 S = LightAt(p) * d * sigmaS;          // light scattered toward the eye
+        float Ts = exp(-sigmaT * d * dt);
+        light += T * (S - S * Ts) / sigmaT;        // energy-conserving step (Hillaire 2015)
+        T *= Ts;
+        if (T &lt; 0.01) break;
+    }
+    p += dir * dt;
+}</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 2:30</div><h2>Light reaching each sample</h2><p>How much sunlight reaches a point inside the cloud? March a few steps toward the sun, add up density, apply Beer-Lambert again. Thick parts facing away from the sun come out dark; thin edges stay bright. Untick "Light march" in the demo: clouds turn into flat white shapes.</p><p>Add an ambient term from the sky, stronger near the top of the cloud, so shadowed parts are blue-grey and not black.</p></div>
+  <div class="side"><pre>vec3 LightAt(vec3 p) {
+    float od = 0.0;
+    for (int j = 0; j &lt; 6; ++j) { p += sunDir * lightStep; od += density(p) * lightStep; }
+    float beer = exp(-sigmaT * od);
+    return sunColor * beer * phase + ambient;
+}</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 2:00</div><h2>Forward scattering: silver linings</h2><p>Water droplets scatter light mostly forward. A Henyey-Greenstein phase with g around 0.6 to 0.8 makes clouds near the sun bright and gives the silver lining when the sun is behind them. Mixing a forward lobe with a weaker backward lobe keeps clouds lit from the front as well. Turn the sun angle toward 0 in the demo.</p></div>
+  <div class="side"><figure class="fig"><canvas id="vcHG" style="height:220px" aria-label="Henyey-Greenstein phase function drawn as a polar plot"></canvas><div class="ctrls"><label>g <input type="range" id="vcG" min="-90" max="95" value="70"><output id="vcGO">0.70</output></label></div><figcaption>Polar plot: how much light scatters in each direction. Light comes from the left; g above 0 throws it forward.</figcaption></figure></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 1:30</div><h2>The powder effect</h2><p>Beer-Lambert alone makes the edges facing the sun too bright and the creases too flat. Schneider (Horizon Zero Dawn, 2015) observed that the dark edges of cumulus come from light not yet having scattered in, and added a "powder" term: <code>1 - exp(-2 × od)</code>, multiplied in. It darkens thin edges facing you and reads as fluffier. Toggle it in the demo.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 2:30</div><h2>Making it run in a game</h2><ul><li>Render at quarter resolution and update one pixel in each 4 by 4 block per frame, reprojecting the rest (Horizon Zero Dawn, Red Dead Redemption 2).</li><li>Jitter the start of each ray with blue noise to turn banding into noise, then let temporal accumulation clean it up (see the blue noise video).</li><li>Take big steps in empty space and small ones inside clouds.</li><li>Fog and god rays use the same code: a froxel grid (a 3D texture over the view frustum) stores fog density and light, and one march per pixel reads it (Wronski 2014, Hillaire 2015).</li></ul></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Density is shaped noise in a layer.</li><li>Transmittance falls by exp(-σ·ρ·dt) at each step.</li><li>A short march toward the sun lights each sample.</li><li>Henyey-Greenstein gives silver linings; powder darkens edges.</li><li>Quarter resolution, reprojection and jittered starts make it fast.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>A timelapse of real cumulus.</li><li>The demo with each feature turned off in turn.</li><li>Horizon Zero Dawn or Red Dead Redemption 2 skies.</li><li>Banding with fixed steps, then with jitter.</li></ul>
+  <h3>Further reading</h3><ul><li>Schneider, The Real-Time Volumetric Cloudscapes of Horizon Zero Dawn (SIGGRAPH 2015).</li><li>Hillaire, Physically Based and Unified Volumetric Rendering in Frostbite (SIGGRAPH 2015).</li><li>Wronski, Volumetric Fog (SIGGRAPH 2014).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="physical-sky.html">Previous: Physically based sky</a><a href="fft-ocean.html">Next: FFT ocean waves</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/volumetric-clouds.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

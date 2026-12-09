@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impostors and octahedral billboards</title>
+<meta name="claude:search" content="Illustrated video plan explaining impostors and octahedral impostors for distant vegetation. A live demo renders a small tree from many directions into a hemi-octahedral atlas, highlights the frames used for the current view and compares the blended impostor with the real 3D model, with azimuth, elevation and grid size controls. Milestones cover LOD and billboards, the octahedral mapping, baking, frame selection and blending, depth and lighting.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-atmos">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos" aria-current=page>Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Impostors: how a forest of millions of trees fits on screen</h1><p>A tree far away covers a few pixels but may still have thousands of triangles. Impostors replace it with a flat card that shows a picture of the tree taken from the angle you are looking from. Octahedral impostors store those pictures in one texture covering every direction, and blend the nearest ones.</p></div>
+      <div class="facts">
+        <div><b>Length</b>14 to 17 minutes, 6 milestones</div>
+        <div><b>Audience</b>Has made billboards or LODs</div>
+        <div><b>Builds on</b>LOD, billboards, texture atlases</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 LOD and cards</a><a href="#m2">2 Many views</a><a href="#m3">3 Octahedral map</a><a href="#m4">4 Blending</a><a href="#m5">5 Relighting</a><a href="#m6">6 Where</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(320px,42vw,520px)"><canvas id="imp" aria-label="An atlas of a tree seen from many angles, the frames used for the current view highlighted, and the impostor next to the real model"></canvas></div>
+<div class="ctrls">
+<label>Azimuth <input type="range" id="imA" min="0" max="360" value="30"><output id="imAO">30°</output></label>
+<label>Elevation <input type="range" id="imE" min="0" max="90" value="20"><output id="imEO">20°</output></label>
+<label>Atlas grid <input type="range" id="imN" min="3" max="12" value="8"><output id="imNO">8 × 8</output></label>
+<label><input type="checkbox" id="imB" checked> Blend 3 frames</label>
+<label><input type="checkbox" id="imR" checked> Spin</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. Left: one texture holding a tree photographed from 64 directions. Right: the real tree and the impostor made of those photos. Spin it and the impostor keeps up. Say: "From a hundred metres you can not tell which one is real, and the fake one is two triangles."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="impostors" data-files="js/impostors.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>Impostors in an engine</h2><p>Baking happens once per tree type. At run time, far instances become single quads whose pixel shader picks frames from the atlas.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 260" role="img" aria-label="Impostor pipeline: bake the mesh from many directions into atlas textures once; far instances are single quads whose shader picks and blends frames"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="90" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="120.0" text-anchor="middle" font-weight="600">Tree mesh</text><text x="105.0" y="138.0" text-anchor="middle" opacity=".75">full detail</text><rect x="250" y="20" width="210" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="355.0" y="41.0" text-anchor="middle" font-weight="600">Bake directions</text><text x="355.0" y="59.0" text-anchor="middle" opacity=".75">hemi-octahedral grid,</text><text x="355.0" y="77.0" text-anchor="middle" opacity=".75">N × N views</text><rect x="250" y="160" width="210" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="355.0" y="181.0" text-anchor="middle" font-weight="600">Atlas textures</text><text x="355.0" y="199.0" text-anchor="middle" opacity=".75">albedo + alpha,</text><text x="355.0" y="217.0" text-anchor="middle" opacity=".75">normal + depth</text><rect x="520" y="90" width="200" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="620.0" y="120.0" text-anchor="middle" font-weight="600">Far instances</text><text x="620.0" y="138.0" text-anchor="middle" opacity=".75">one quad each</text><rect x="780" y="90" width="200" height="70" rx="8" fill="var(--acc)"/><text x="880.0" y="111.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Pixel shader</text><text x="880.0" y="129.0" text-anchor="middle" opacity=".75" fill="var(--accink)">view dir → 3 frames,</text><text x="880.0" y="147.0" text-anchor="middle" opacity=".75" fill="var(--accink)">blend, relight</text><path d="M190 125H220V55H248" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M355 90V158" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M460 195H750V160H778" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><text x="560" y="188" opacity=".8" font-size="12">sampled</text><path d="M720 125H778" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Normals and depth are baked too, so the impostor can be relit by a moving sun and intersect the ground correctly.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 2:00</div><h2>From LODs to billboards</h2><p>Level of detail swaps in simpler meshes with distance, but even the simplest tree mesh is too much when there are a million of them. The classic far LOD is a billboard: a camera-facing quad with a picture of the tree. It works from the side but looks wrong from above, and the picture never changes as you walk around, so the tree appears to turn with you.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:00</div><h2>Store a picture per viewing direction</h2><p>Render the tree from many directions and store all the pictures. At run time, pick the picture taken from closest to the current view direction. The question is how to lay out directions so they are evenly spread and easy to look up.</p><p>A latitude and longitude grid bunches points at the pole. An octahedron does much better.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 3:00</div><h2>The octahedral mapping</h2><p>Project the sphere of directions onto an octahedron, then unfold it into a square (Engelhardt and Dachsbacher 2008; Ryan Brucks popularised it for impostors in Unreal). Every square cell is one direction, spaced fairly evenly, and finding the cell for a direction is a few additions. Trees are never seen from below, so the hemi-octahedral version uses the whole square for the upper half.</p><p>In the demo, the highlighted cells move across the atlas as you drag azimuth and elevation.</p></div>
+  <div class="side"><pre>vec2 HemiOctEncode(vec3 d) {             // d.y &gt;= 0, unit length
+    vec2 v = d.xz / (abs(d.x) + abs(d.y) + abs(d.z));
+    return vec2(v.x + v.y, v.x - v.y) * 0.5 + 0.5;  // 0..1
+}
+vec3 HemiOctDecode(vec2 uv) {
+    vec2 p = uv * 2.0 - 1.0;
+    vec2 v = vec2(p.x + p.y, p.x - p.y) * 0.5;
+    return normalize(vec3(v.x, 1.0 - abs(v.x) - abs(v.y), v.y));
+}</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 2:30</div><h2>Pick and blend three frames</h2><p>The view direction lands between grid points. Snapping to the nearest frame causes visible pops as you move. Instead, take the three surrounding frames (a triangle in the grid), sample each with its own projection of the quad, and blend by barycentric weights. Untick "Blend" in the demo and spin: the impostor jumps between frames.</p></div>
+  <div class="side"><pre>vec2 g = HemiOctEncode(viewDir) * (N - 1);
+vec2 base = floor(g), f = fract(g);
+// choose the triangle of the cell that contains f
+vec2 c1 = f.x &gt; f.y ? vec2(1, 0) : vec2(0, 1);
+vec3 w = f.x &gt; f.y ? vec3(1.0 - f.x, f.x - f.y, f.y) : vec3(1.0 - f.y, f.y - f.x, f.x);
+vec4 col = w.x * SampleFrame(base, uv) + w.y * SampleFrame(base + c1, uv) + w.z * SampleFrame(base + 1.0, uv);</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 2:00</div><h2>Depth, normals and relighting</h2><ul><li>Bake normals as well as colour, and light the impostor at run time so it follows the time of day.</li><li>Bake depth so each frame can be reprojected onto the quad more accurately (parallax), and so the impostor writes believable depth for shadows and fog.</li><li>Dither the transition from mesh to impostor over a short distance, so the swap is invisible.</li></ul></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 1:30</div><h2>Where impostors are used</h2><p>Forests in Fortnite and many Unreal open worlds, distant buildings in flight simulators, and crowds (animated impostors). Unreal ships an impostor baker; Amplify Impostors does it in Unity. Nanite-style virtual geometry (rendering tricks section) reduces the need for close impostors, but far forests still use them.</p></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Far trees are too many triangles; billboards look wrong from above.</li><li>Store a picture per direction.</li><li>Lay out directions with a (hemi-)octahedral map.</li><li>Blend the three nearest frames to avoid pops.</li><li>Bake normals and depth to relight and fit in.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>A forest flyover with impostors highlighted.</li><li>The baked atlas of a real tree.</li><li>Nearest frame against three-frame blending while orbiting.</li><li>This page's demo.</li></ul>
+  <h3>Further reading</h3><ul><li>Brucks, Octahedral Impostors (2018, shaderbits.com).</li><li>Engelhardt, Dachsbacher, Octahedron Environment Maps (2008).</li><li>Amplify Impostors documentation.</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="fft-ocean.html">Previous: FFT ocean waves</a><a href="temporal-aa.html">Next: Temporal anti-aliasing</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/impostors.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

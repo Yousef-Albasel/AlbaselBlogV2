@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The PS1 look: wobble and warping</title>
+<meta name="claude:search" content="Illustrated video plan explaining the PlayStation 1 look: vertex snapping (jitter), affine texture mapping (warping), polygon sorting without a depth buffer, low resolution and 15-bit colour with dithering. A live software rasteriser renders a textured room at 320 by 240 and toggles each artefact, plus subdivision as the period fix. Milestones cover the hardware limits, vertex snapping, perspective-correct versus affine mapping, ordering tables, colour depth and dithering, and a modern shader recipe.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-retro">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro" aria-current=page>Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>The PS1 look: why old 3D wobbled, and how to fake it on purpose</h1><p>Polygons that jitter as the camera moves, textures that bend across floors, faces that pop in front of each other. These were not style choices. They came from hardware that snapped vertices to whole pixels, could not divide per pixel and had no depth buffer. Today indie games reproduce each one deliberately, and each takes a few lines.</p></div>
+      <div class="facts">
+        <div><b>Length</b>13 to 16 minutes, 6 milestones</div>
+        <div><b>Audience</b>Anyone who has written a vertex shader</div>
+        <div><b>Builds on</b>Texture coordinates, perspective projection</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Hardware</a><a href="#m2">2 Snapping</a><a href="#m3">3 Affine</a><a href="#m4">4 Subdivide</a><a href="#m5">5 Sorting</a><a href="#m6">6 Colour</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="ps1" aria-label="A small textured scene drawn by a software rasteriser with PS1-style artefacts"></canvas></div>
+<div class="ctrls">
+<label><input type="checkbox" id="psAf" checked> Affine textures</label>
+<label><input type="checkbox" id="psSn" checked> Vertex snapping</label>
+<label><input type="checkbox" id="psDi" checked> 15-bit colour + dither</label>
+<label><input type="checkbox" id="psSu"> Subdivide big polygons</label>
+<label>Resolution <input type="range" id="psRe" min="1" max="4" value="1"><output id="psReO">320 × 240</output></label>
+<label><input type="checkbox" id="psMo" checked> Move camera</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. A small textured room rendered by a real software rasteriser at 320 by 240. Everything wobbles and the floor bends. Turn the effects off one by one until it looks modern, then back on. Say: "Every one of these glitches has a precise cause, and you can switch each one on and off."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="ps1-wobble" data-files="js/ps1-wobble.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>The PS1 pipeline in one picture</h2><p>The CPU and a geometry coprocessor (the GTE) transform vertices with fixed-point maths. The GPU only draws flat 2D triangles with integer corners, in the order it is given.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 250" role="img" aria-label="PS1 pipeline: fixed-point vertices are projected and rounded to whole pixels by the GTE, sorted into an ordering table by depth, and drawn by a 2D rasteriser with affine texture mapping and 15-bit colour"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="90" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="120.0" text-anchor="middle" font-weight="600">Vertices</text><text x="105.0" y="138.0" text-anchor="middle" opacity=".75">16-bit fixed point</text><rect x="250" y="90" width="200" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="350.0" y="111.0" text-anchor="middle" font-weight="600">GTE transform</text><text x="350.0" y="129.0" text-anchor="middle" opacity=".75">project, then round</text><text x="350.0" y="147.0" text-anchor="middle" opacity=".75">to whole pixels</text><rect x="510" y="20" width="200" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="610.0" y="41.0" text-anchor="middle" font-weight="600">Ordering table</text><text x="610.0" y="59.0" text-anchor="middle" opacity=".75">bucket by average Z,</text><text x="610.0" y="77.0" text-anchor="middle" opacity=".75">no depth buffer</text><rect x="510" y="160" width="200" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="610.0" y="181.0" text-anchor="middle" font-weight="600">GPU rasteriser</text><text x="610.0" y="199.0" text-anchor="middle" opacity=".75">2D triangles, affine</text><text x="610.0" y="217.0" text-anchor="middle" opacity=".75">UV, 15-bit colour</text><rect x="780" y="90" width="200" height="70" rx="8" fill="var(--acc)"/><text x="880.0" y="120.0" text-anchor="middle" font-weight="600" fill="var(--accink)">320 × 240</text><text x="880.0" y="138.0" text-anchor="middle" opacity=".75" fill="var(--accink)">dithered output</text><path d="M190 125H248" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M450 125H480V55H508" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M610 90V158" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M710 195H745V125H778" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Each highlighted box causes one famous artefact: jitter, sorting pops, and texture warping.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 1:30</div><h2>What the hardware could not do</h2><ul><li>No floating point: the geometry coprocessor works in fixed point and outputs whole-pixel screen positions.</li><li>No per-pixel divide: textures are interpolated linearly in screen space.</li><li>No depth buffer: triangles are drawn in the order they are sorted.</li><li>Small video memory: 320 by 240 output, 15-bit colour, small textures.</li></ul></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:30</div><h2>Vertex snapping: the wobble</h2><p>After projection each vertex is rounded to a whole pixel. As the camera moves smoothly, a vertex's true position moves smoothly too, but its drawn position jumps from pixel to pixel, and neighbouring vertices jump at different moments. Shapes shiver. Untick "Vertex snapping" and the shimmer stops.</p><p>To fake it: in the vertex shader, after projection, snap to a low-resolution grid.</p></div>
+  <div class="side"><pre>// vertex shader
+vec4 clip = uProj * uView * uModel * vec4(pos, 1.0);
+vec2 grid = vec2(320.0, 240.0) * 0.5;
+clip.xy = floor(clip.xy / clip.w * grid + 0.5) / grid * clip.w;   // snap in NDC
+gl_Position = clip;</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 3:00</div><h2>Affine texture mapping: the warp</h2><p>Under perspective, equal steps on screen are not equal steps across a surface: far parts are squashed. Correct texturing interpolates u/w, v/w and 1/w across the triangle, then divides per pixel. The PS1 skipped the divide and interpolated u and v directly. Textures slide and bend along the diagonal of each triangle, worst on big polygons close to the camera, like floors.</p><p>In GLSL the divide happens automatically. Undo it by passing uv × w and w, and dividing in the fragment shader yourself: the varying then interpolates linearly in screen space.</p></div>
+  <div class="side"><pre>// vertex shader: pre-multiply by w
+vAffine = vec3(uv * gl_Position.w, gl_Position.w);
+
+// fragment shader: the hardware divides by w, we multiply it back
+vec2 uvAffine = vAffine.xy / vAffine.z;
+vec4 col = texture(uTex, uvAffine);</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 2:00</div><h2>The period fix: more, smaller polygons</h2><p>Affine error grows with the depth range across a triangle. Developers split big polygons near the camera into smaller ones, which hides the warp at the cost of more vertices. Tick "Subdivide big polygons": the floor straightens, the wobble stays.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 2:00</div><h2>Ordering tables: no depth buffer</h2><p>Each triangle is placed in a bucket by its average depth, and buckets are drawn far to near (the painter's algorithm). Large polygons next to small ones, or meshes that intersect, get the wrong order for parts of a frame, so faces pop through each other. Many modern remakes skip this, because players read it as a bug rather than a style.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 2:00</div><h2>15-bit colour and dithering</h2><p>Output had 5 bits per channel, 32 levels. Gradients from lighting and fog would band, so the GPU added a 4 by 4 ordered dither before rounding (see the blue noise video for why that works). Combine it with low resolution and nearest-neighbour textures for the full look.</p></div>
+  <div class="side"><pre>const float bayer4[16] = float[16](0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.);
+float d = bayer4[int(mod(gl_FragCoord.y, 4.0)) * 4 + int(mod(gl_FragCoord.x, 4.0))] / 16.0 - 0.5;
+col.rgb = floor(col.rgb * 31.0 + d + 0.5) / 31.0;</pre></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Vertices rounded to whole pixels: jitter.</li><li>Linear UVs in screen space: affine warping.</li><li>Subdividing big polygons hides the warp.</li><li>No depth buffer: ordering tables and pops.</li><li>15-bit colour with ordered dithering.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>Real PS1 footage of a floor warping (with permission or fair use).</li><li>Each toggle in the demo, one at a time.</li><li>An indie game that uses the look today.</li></ul>
+  <h3>Further reading</h3><ul><li>Sony, PlayStation hardware documentation (psx-spx by Martin Korth).</li><li>Fabien Sanglard, PlayStation 1 rendering notes.</li><li>Hecker, Perspective Texture Mapping (Game Developer, 1995).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="blue-noise.html">Previous: Dithering and blue noise</a><a href="toon-shading.html">Next: Toon shading and outlines</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/ps1-wobble.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

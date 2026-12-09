@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triplanar mapping</title>
+<meta name="claude:search" content="Illustrated video plan explaining triplanar texture mapping. A live WebGL demo shows a lumpy rock textured with a single planar projection that stretches on the sides, then with triplanar blending, with a sharpness slider and a view of the blend weights as colours. Milestones cover stretching, three projections, blend weights, normal maps and cost.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-surfaces">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces" aria-current=page>Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Triplanar mapping: texturing a cliff that has no UVs</h1><p>Procedural terrain and sculpted rocks often have no usable texture coordinates. Triplanar mapping projects the texture from the three world axes and blends the three results by how much the surface faces each axis.</p></div>
+      <div class="facts">
+        <div><b>Length</b>11 to 14 minutes, 5 milestones</div>
+        <div><b>Audience</b>Has sampled a texture in a shader</div>
+        <div><b>Builds on</b>UV mapping, normals, texture sampling</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Stretching</a><a href="#m2">2 Three projections</a><a href="#m3">3 Weights</a><a href="#m4">4 Normal maps</a><a href="#m5">5 Cost and tricks</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="tri" aria-label="A lumpy rock textured with a projected grid pattern"></canvas></div>
+<div class="ctrls">
+<label><input type="radio" name="triM" value="0"> Top projection only</label>
+<label><input type="radio" name="triM" value="1" checked> Triplanar</label>
+<label>Blend sharpness <input type="range" id="triK" min="1" max="16" value="4"><output id="triKO">4</output></label>
+<label><input type="checkbox" id="triW"> Show weights as colour</label>
+<label><input type="checkbox" id="triR" checked> Spin</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. A rock with the texture projected straight down: the top looks fine and the sides are smeared streaks. Switch to triplanar and every side is crisp. Say: "This rock has no UVs at all. Here is how it still gets a texture."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="triplanar-mapping" data-files="js/triplanar-mapping.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>What the shader does per pixel</h2><p>Three texture lookups using world position, one blend using the normal. Nothing else in the pipeline changes.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 940 260" role="img" aria-label="Triplanar: world position gives three projected texture samples, the world normal gives three weights, the result is their weighted sum"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="30" width="170" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="55.0" text-anchor="middle" font-weight="600">World position</text><text x="105.0" y="73.0" text-anchor="middle" opacity=".75">p.xyz</text><rect x="20" y="160" width="170" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="185.0" text-anchor="middle" font-weight="600">World normal</text><text x="105.0" y="203.0" text-anchor="middle" opacity=".75">n.xyz</text><rect x="250" y="10" width="180" height="50" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="340.0" y="30.0" text-anchor="middle" font-weight="600">Sample on YZ</text><text x="340.0" y="48.0" text-anchor="middle" opacity=".75">tex(p.zy)</text><rect x="250" y="80" width="180" height="50" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="340.0" y="100.0" text-anchor="middle" font-weight="600">Sample on XZ</text><text x="340.0" y="118.0" text-anchor="middle" opacity=".75">tex(p.xz)</text><rect x="250" y="150" width="180" height="50" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="340.0" y="170.0" text-anchor="middle" font-weight="600">Sample on XY</text><text x="340.0" y="188.0" text-anchor="middle" opacity=".75">tex(p.xy)</text><rect x="500" y="160" width="190" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="595.0" y="185.0" text-anchor="middle" font-weight="600">Weights</text><text x="595.0" y="203.0" text-anchor="middle" opacity=".75">|n|^k, normalised</text><rect x="750" y="80" width="170" height="70" rx="8" fill="var(--acc)"/><text x="835.0" y="110.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Blend</text><text x="835.0" y="128.0" text-anchor="middle" opacity=".75" fill="var(--accink)">Σ w_i · tex_i</text><path d="M190 60H220V35H248" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M220 60V105H248" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M220 105V175H248" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M190 190H498" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M430 35H720V100H748" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M430 105H748" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M430 175H720V125H748" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M690 190H720V135H748" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Three texture fetches instead of one. That cost is the whole price.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 1:30</div><h2>Why a single projection stretches</h2><p>Without UVs, the obvious move is to use world position as UV: texture coordinates from x and z, projected straight down. On flat ground it is perfect. On a steep side, a whole cliff face maps to a thin line of texture, so the texture smears into streaks.</p><p>Show the demo in "Top projection only" mode and orbit to the sides.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:00</div><h2>Project from all three axes</h2><p>Sample the texture three times: once projected along x (using y and z), once along y (x and z), once along z (x and y). Each one is perfect for surfaces that face its axis and smeared for surfaces side-on to it.</p></div>
+  <div class="side"><pre>vec3 tx = texture(tex, p.zy * scale).rgb;   // projected along x
+vec3 ty = texture(tex, p.xz * scale).rgb;   // projected along y
+vec3 tz = texture(tex, p.xy * scale).rgb;   // projected along z</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 2:30</div><h2>Blend by the normal</h2><p>Weight each projection by how much the surface faces its axis: the absolute value of the matching normal component. Raise the weights to a power to make the transitions tighter, then normalise them so they add up to one.</p><p>Tick "Show weights as colour" in the demo: red, green and blue are the x, y and z projections. Push the sharpness slider and watch the blend zones shrink.</p></div>
+  <div class="side"><pre>vec3 w = pow(abs(n), vec3(k));      // k = 4 is a good start
+w /= (w.x + w.y + w.z);
+vec3 color = tx * w.x + ty * w.y + tz * w.z;</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 3:00</div><h2>Normal maps need care</h2><p>Each projection's normal map is in its own tangent space. Treating it as if it was in the surface's tangent space gives lighting that points the wrong way. The common fix, the "whiteout" or "reoriented" blend (Golus, 2017), swizzles each sample into world space for its axis and adds the surface normal:</p></div>
+  <div class="side"><pre>vec3 nx = unpack(texture(nrm, p.zy)); vec3 ny = unpack(texture(nrm, p.xz)); vec3 nz = unpack(texture(nrm, p.xy));
+// whiteout blend: tangent normal + surface normal, per axis
+nx = vec3(nx.xy + n.zy, abs(nx.z) * n.x);
+ny = vec3(ny.xy + n.xz, abs(ny.z) * n.y);
+nz = vec3(nz.xy + n.xy, abs(nz.z) * n.z);
+vec3 N = normalize(nx.zyx * w.x + ny.xzy * w.y + nz.xyz * w.z);</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 2:00</div><h2>Costs and tricks</h2><ul><li>Three samples per texture. With albedo, normal and roughness that is nine. Skip a projection when its weight is near zero; with a high sharpness most pixels use one or two.</li><li>Use a different texture on top (grass) and on the sides (rock), driven by the y weight. That is how most terrain shaders get grass on flats and rock on cliffs.</li><li>On moving objects, use object-space position and normal, or the texture swims across them.</li><li>A single-sample alternative: pick the dominant axis per pixel and dither between two at the boundaries (stochastic triplanar).</li></ul></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>World-position UVs stretch on steep faces.</li><li>Project the texture along x, y and z.</li><li>Weight by |normal|^k, normalised.</li><li>Swizzle normal maps per axis (whiteout blend).</li><li>Cost is three samples; use the y weight to pick grass or rock.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>A generated terrain with planar mapping, then triplanar.</li><li>Weights as RGB on a rock.</li><li>A cliff with grass on top using the y weight.</li><li>This page's demo for the sharpness section.</li></ul>
+  <h3>Further reading</h3><ul><li>Golus, Normal Mapping for a Triplanar Shader (2017).</li><li>Geiss, Generating Complex Procedural Terrains Using the GPU (GPU Gems 3, ch. 1).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="gi-probes.html">Previous: Screen-space GI and light probes</a><a href="parallax-occlusion.html">Next: Parallax occlusion mapping</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/triplanar-mapping.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

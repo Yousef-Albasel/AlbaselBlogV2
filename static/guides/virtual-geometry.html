@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesh clusters and virtual geometry</title>
+<meta name="claude:search" content="Illustrated video plan explaining mesh clusters, meshlets, mesh shaders and Nanite-style virtual geometry. A live demo shows a terrain made of 128-triangle clusters in a hierarchy, picks the level per cluster from projected screen-space error, culls clusters outside the view and counts triangles, with an error threshold slider. Milestones cover classic LOD problems, meshlets and mesh shaders, the cluster hierarchy, screen-space error, cracks and seams, and culling plus the software rasteriser.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-tricks">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks" aria-current=page>Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Virtual geometry: drawing only the triangles you can see</h1><p>Unreal's Nanite draws film-quality meshes by never drawing most of their triangles. Meshes are cut into clusters of about 128 triangles, built into a hierarchy of simpler versions, and every frame the GPU picks, per cluster, the coarsest version whose error is smaller than a pixel.</p></div>
+      <div class="facts">
+        <div><b>Length</b>17 to 20 minutes, 6 milestones</div>
+        <div><b>Audience</b>Knows LODs and how a mesh is stored</div>
+        <div><b>Builds on</b>LOD, frustum culling, the GPU-driven culling video</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Classic LOD</a><a href="#m2">2 Meshlets</a><a href="#m3">3 Hierarchy</a><a href="#m4">4 Error</a><a href="#m5">5 Cracks</a><a href="#m6">6 Culling</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(320px,42vw,520px)"><canvas id="vg" aria-label="A terrain made of clusters coloured by cluster, seen from a camera, with a map of the selected clusters"></canvas></div>
+<div class="ctrls">
+<label>Error limit <input type="range" id="vgE" min="5" max="120" value="20"><output id="vgEO">2.0 px</output></label>
+<label>Camera turn <input type="range" id="vgA" min="-60" max="60" value="0"><output id="vgAO">0°</output></label>
+<label><input type="checkbox" id="vgC" checked> Colour by cluster</label>
+<label><input type="checkbox" id="vgF" checked> Frustum culling</label>
+<label><input type="checkbox" id="vgR" checked> Move camera</label>
+</div>
+<div class="stats"><div><b id="vgTri">0</b>triangles drawn</div><div><b id="vgCl">0</b>clusters drawn</div><div><b id="vgFull">0</b>triangles at full detail</div></div>
+<p class="cap">Hook, 0:00 to 1:00. A landscape coloured by cluster: near the camera, tiny patches; far away, big ones, yet every patch has the same number of triangles. Raise the error limit and watch the count fall. Say: "Nanite does not draw millions of triangles. It draws the right few hundred thousand, every frame."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="virtual-geometry" data-files="js/virtual-geometry.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>Build once, select every frame</h2><p>Offline, the mesh becomes a hierarchy of clusters. At run time, compute shaders walk it, keep clusters whose error is under a pixel and that pass culling, and rasterise them.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 270" role="img" aria-label="Virtual geometry: a source mesh is cut into clusters, groups of clusters are simplified repeatedly into a hierarchy offline; each frame the GPU selects and culls clusters by error and visibility, then rasterises them"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="100" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="130.0" text-anchor="middle" font-weight="600">Source mesh</text><text x="105.0" y="148.0" text-anchor="middle" opacity=".75">millions of triangles</text><rect x="240" y="20" width="210" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="345.0" y="41.0" text-anchor="middle" font-weight="600">Clusters</text><text x="345.0" y="59.0" text-anchor="middle" opacity=".75">about 128 triangles</text><text x="345.0" y="77.0" text-anchor="middle" opacity=".75">each</text><rect x="240" y="170" width="210" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="345.0" y="191.0" text-anchor="middle" font-weight="600">Simplify groups</text><text x="345.0" y="209.0" text-anchor="middle" opacity=".75">merge 4, halve triangles,</text><text x="345.0" y="227.0" text-anchor="middle" opacity=".75">split again</text><rect x="520" y="100" width="200" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="620.0" y="121.0" text-anchor="middle" font-weight="600">Cluster hierarchy</text><text x="620.0" y="139.0" text-anchor="middle" opacity=".75">each level coarser,</text><text x="620.0" y="157.0" text-anchor="middle" opacity=".75">with an error value</text><rect x="780" y="20" width="200" height="70" rx="8" fill="var(--acc)"/><text x="880.0" y="41.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Select and cull</text><text x="880.0" y="59.0" text-anchor="middle" opacity=".75" fill="var(--accink)">GPU, per cluster:</text><text x="880.0" y="77.0" text-anchor="middle" opacity=".75" fill="var(--accink)">error &lt; 1 px?</text><rect x="780" y="170" width="200" height="70" rx="8" fill="var(--acc)"/><text x="880.0" y="191.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Rasterise</text><text x="880.0" y="209.0" text-anchor="middle" opacity=".75" fill="var(--accink)">hardware or</text><text x="880.0" y="227.0" text-anchor="middle" opacity=".75" fill="var(--accink)">compute for tiny tris</text><path d="M190 135H215V55H238" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M345 90V168" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M450 205H485V150H518" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M720 120H750V55H778" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M880 90V168" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Offline steps on the left, per-frame steps on the right. The hierarchy is streamed in pages, like virtual textures.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 2:00</div><h2>Why classic LODs are not enough</h2><p>Classic LOD swaps the whole mesh: four or five versions per object, chosen by distance. A big object like a cliff or a building is near the camera at one end and far at the other, so one LOD is wrong for most of it. Swaps also pop, and artists spend days making LODs.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:30</div><h2>Clusters, or meshlets</h2><p>Cut the mesh into small connected patches of about 64 to 128 triangles, each with its own bounding sphere and normal cone. A cluster is small enough to cull on its own and big enough to keep the GPU busy.</p><p><b>Mesh shaders</b> (DirectX 12 Ultimate, Vulkan) are designed around this: one workgroup takes one meshlet, culls it, and outputs its triangles directly, without the fixed vertex fetch of the old pipeline.</p></div>
+  <div class="side"><pre>struct Meshlet {
+    uint vertexOffset, triangleOffset;
+    uint vertexCount, triangleCount;   // &lt;= 64, &lt;= 124
+    vec4 boundingSphere;
+    vec4 normalCone;                   // backface cull a whole cluster
+};</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 3:00</div><h2>A hierarchy of simpler clusters</h2><p>Nanite's build: group neighbouring clusters (around 4), merge them, simplify the merged patch to half the triangles while <b>locking its outer border</b>, then split it back into clusters. Repeat until one cluster is left. Every level still has clusters of about 128 triangles; they just cover more area.</p><p>The demo uses a quadtree on a height field to show the same property: each square is one cluster of 128 triangles, whatever its size.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 3:00</div><h2>Picking by screen-space error</h2><p>Each cluster stores how far its simplified surface can be from the original (in metres). Project that error to the screen at the cluster's distance: if it is under a pixel, nobody can see the difference, so stop there. Otherwise use its children.</p><p>On the GPU this is a parallel test, not a tree walk: a cluster is drawn if its own error is small enough and its parent's error is not. Keeping parent errors larger than children's makes that decision consistent.</p></div>
+  <div class="side"><pre>float ProjectedError(float err, vec3 center, float radius) {
+    float d = max(length(center - camPos) - radius, nearZ);
+    return err / d * screenHeight / (2.0 * tan(fovY * 0.5));  // pixels
+}
+bool Draw(Cluster c) {
+    return ProjectedError(c.error,       c.bounds) &lt;= 1.0
+        &amp;&amp; ProjectedError(c.parentError, c.parentBounds) &gt; 1.0;
+}</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 2:00</div><h2>No cracks between levels</h2><p>Neighbouring clusters at different levels must meet. Locking group borders while simplifying means the edges a cluster shares with neighbours only change at the next level up, where a different grouping simplifies them. The demo's simple quadtree does not do this, so you can spot small cracks between squares of different sizes.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 2:30</div><h2>Culling and the tiny-triangle rasteriser</h2><ul><li>Clusters are frustum- and occlusion-culled against a Hi-Z buffer, as in the GPU-driven culling video. Untick frustum culling to see how much work it saves.</li><li>When triangles are about one pixel, the hardware rasteriser wastes work on 2 by 2 pixel quads. Nanite rasterises those clusters in a compute shader with 64-bit atomics (depth and triangle id in one value).</li><li>The output is a visibility buffer: triangle and cluster ids per pixel, shaded afterwards.</li></ul></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Whole-mesh LODs are wrong for big objects.</li><li>Cut meshes into clusters of about 128 triangles.</li><li>Build a hierarchy by grouping, simplifying with locked borders, and re-splitting.</li><li>Pick per cluster where projected error is under a pixel.</li><li>Cull clusters on the GPU; rasterise tiny triangles in compute.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>Unreal's Nanite cluster and triangle visualisation modes.</li><li>A cliff mesh with classic LODs, then with clusters.</li><li>This page's demo with a moving camera.</li></ul>
+  <h3>Further reading</h3><ul><li>Karis, Stubbe, Wihlidal, Nanite: A Deep Dive (SIGGRAPH 2021 course).</li><li>Kapoulkine, meshoptimizer: meshlet building and cone culling.</li><li>Microsoft, Mesh Shader specification (DirectX 12 Ultimate).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="temporal-aa.html">Previous: Temporal anti-aliasing</a><a href="order-independent-transparency.html">Next: Order-independent transparency</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/virtual-geometry.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual shadow maps</title>
+<meta name="claude:search" content="Illustrated video plan explaining virtual shadow maps as used in Unreal Engine 5. A live top-down demo marks the shadow pages a moving camera needs at each clipmap level, allocates them from a physical pool, caches unchanged pages and invalidates pages under a moving object. Milestones cover clipmaps, page marking, the page table, caching and sampling.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-lighting">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting" aria-current=page>Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Virtual shadow maps: a 16k shadow map that only exists where you look</h1><p>Unreal Engine 5 gives every sun a 16384 by 16384 shadow map per clipmap level, far more than any GPU could hold. The trick is that almost none of it is real: only pages that visible pixels ask for get memory, and pages that did not change are kept from frame to frame.</p></div>
+      <div class="facts">
+        <div><b>Length</b>16 to 20 minutes, 6 milestones</div>
+        <div><b>Audience</b>Knows cascaded shadow maps and basic virtual memory ideas</div>
+        <div><b>Builds on</b>Cascaded shadow maps, texture atlases, page tables</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Why</a><a href="#m2">2 Clipmaps</a><a href="#m3">3 Marking</a><a href="#m4">4 Page table</a><a href="#m5">5 Caching</a><a href="#m6">6 Rendering</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="vsm" aria-label="Top-down world with clipmap levels around a moving camera; needed shadow pages are coloured, cached pages dimmed, newly rendered pages bright"></canvas></div>
+<div class="ctrls">
+<button type="button" id="vPlay">Pause</button>
+<label><input type="checkbox" id="vCache" checked> Cache pages between frames</label>
+<label><input type="checkbox" id="vCart" checked> Moving cart invalidates pages</label>
+<label>Detail bias <input type="range" id="vBias" min="-1" max="1" step="1" value="0"><output id="vBiasO">0</output></label>
+</div>
+<div class="stats"><div><b id="vNeed">0</b>pages needed</div><div><b id="vNew">0</b>rendered this frame</div><div><b id="vPool">0%</b>of a 4096-page pool</div><div><b id="vFull">0</b>pages if fully resident</div></div>
+<p class="cap">Hook, 0:00 to 1:00. The camera drives through a world; coloured squares are the only parts of the shadow map that exist. Bright squares were drawn this frame, dim ones were reused. Say: "This shadow map is sixteen thousand texels wide at every level. It uses less memory than a 4K texture."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="virtual-shadow-maps" data-files="js/virtual-shadow-maps.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>The virtual shadow map frame</h2><p>Marking happens after the depth prepass, so only pixels that are actually visible request pages. Allocation and the page table are updated on the GPU, then only the dirty pages are rendered.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 320" role="img" aria-label="Virtual shadow map frame: depth prepass, page marking, page table and physical pool, cache check, render only dirty pages, sample through the page table"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="40" width="160" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="100.0" y="65.0" text-anchor="middle" font-weight="600">Depth prepass</text><text x="100.0" y="83.0" text-anchor="middle" opacity=".75">visible pixels</text><rect x="230" y="40" width="190" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="325.0" y="61.0" text-anchor="middle" font-weight="600">Mark pages</text><text x="325.0" y="79.0" text-anchor="middle" opacity=".75">level from footprint,</text><text x="325.0" y="97.0" text-anchor="middle" opacity=".75">page from position</text><rect x="470" y="40" width="190" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="565.0" y="61.0" text-anchor="middle" font-weight="600">Page table</text><text x="565.0" y="79.0" text-anchor="middle" opacity=".75">virtual page →</text><text x="565.0" y="97.0" text-anchor="middle" opacity=".75">physical page</text><rect x="470" y="190" width="190" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="565.0" y="211.0" text-anchor="middle" font-weight="600">Physical pool</text><text x="565.0" y="229.0" text-anchor="middle" opacity=".75">e.g. 8192² atlas,</text><text x="565.0" y="247.0" text-anchor="middle" opacity=".75">128² texels a page</text><rect x="230" y="190" width="190" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="325.0" y="211.0" text-anchor="middle" font-weight="600">Cache check</text><text x="325.0" y="229.0" text-anchor="middle" opacity=".75">reuse clean pages,</text><text x="325.0" y="247.0" text-anchor="middle" opacity=".75">invalidate moved ones</text><rect x="720" y="40" width="250" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="845.0" y="61.0" text-anchor="middle" font-weight="600">Render dirty pages</text><text x="845.0" y="79.0" text-anchor="middle" opacity=".75">casters culled per page</text><text x="845.0" y="97.0" text-anchor="middle" opacity=".75">(cheap with clusters)</text><rect x="720" y="190" width="250" height="70" rx="8" fill="var(--acc)"/><text x="845.0" y="211.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Lit shaders</text><text x="845.0" y="229.0" text-anchor="middle" opacity=".75" fill="var(--accink)">look up page table,</text><text x="845.0" y="247.0" text-anchor="middle" opacity=".75" fill="var(--accink)">sample physical page</text><path d="M180 70H228" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M420 75H468" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M565 110V188" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><text x="572" y="150" opacity=".8" font-size="12">allocate</text><path d="M325 110V188" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M420 225H468" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M660 75H718" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M845 110V140H565V188" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><text x="850" y="132" opacity=".8" font-size="12">writes</text><path d="M660 225H718" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><text x="670" y="218" opacity=".8" font-size="12">reads</text></g></svg><figcaption>The same page table that tells the renderer where to draw tells the lit shader where to read.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 2:00</div><h2>Why cascades stop scaling</h2><p>Cascades give each slice a fixed budget. In a big world with long views that budget is spread over hundreds of metres, and fine details like a fence 80 m away lose their shadows. You could add cascades and resolution, but memory grows with the square of the size.</p>
+<p>The observation that unlocks everything: the screen has only about 2 to 8 million pixels. However big the shadow map is, the pixels can only ask for a bounded number of texels. So allocate only what they ask for.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 3:00</div><h2>Clipmap levels around the camera</h2><p>For a sun, Unreal uses a <b>clipmap</b>: a stack of levels centred on the camera, each covering twice the area of the one inside it, each with the same virtual resolution of 16384² texels split into 128 by 128 pages of 128² texels.</p>
+<ul><li>Level k covers about 2<sup>k</sup> metres; near the camera the finest level applies.</li><li>A pixel picks its level from its footprint: how big one screen pixel is in the world at that distance. That keeps about one shadow texel per pixel everywhere.</li><li>Local lights use one virtual map per cube face instead, with mip levels instead of clipmap levels.</li></ul></div>
+  <div class="side"><pre>// Which clipmap level a pixel needs: roughly log2 of its world-space footprint.
+float footprint = viewDepth * pixelAngle;          // metres covered by one pixel
+int level = clamp(int(ceil(log2(footprint / texelSizeAtLevel0))) + bias, 0, numLevels - 1);</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 3:00</div><h2>Mark the pages visible pixels need</h2><p>After the depth prepass, a compute pass runs over the screen. Each pixel reconstructs its world position, picks a level, projects into that level's virtual map and sets a flag for the page it lands in. Thousands of pixels hit the same page, so the result is a small set of flags.</p>
+<p>Only visible surfaces mark pages. Hidden geometry, the sky and anything outside the view ask for nothing. In the demo the coloured squares are exactly those flags.</p></div>
+  <div class="side"><pre>// compute: one thread per screen pixel
+vec3 world = ReconstructWorld(depth, uv);
+int level = PickLevel(viewDepth);
+vec2 vuv = (lightView[level] * vec4(world, 1)).xy * 0.5 + 0.5;   // 0..1 in the virtual map
+ivec2 page = ivec2(vuv * 128.0);                                 // 128 x 128 pages
+pageRequest[level][page.y][page.x] = 1;</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 2:30</div><h2>Allocate from a pool, write a page table</h2><p>The physical memory is one ordinary depth texture, for example 8192² texels, cut into 128² slots. A second pass walks the requested pages and hands each one a free slot, recording the mapping in a <b>page table</b>: a small texture with one entry per virtual page.</p>
+<p>This is virtual memory, the same idea your operating system uses for RAM, done on the GPU with textures.</p></div>
+  <div class="side"><pre>// sampling through the page table in a lit shader
+ivec2 vpage = ivec2(vuv * 128.0);
+uint entry = texelFetch(pageTable[level], vpage, 0).r;
+if (entry == INVALID) return 1.0;                       // no page: treat as lit (rare)
+vec2 slot = vec2(entry &amp; 0xFFFu, entry &gt;&gt; 12) * 128.0;    // slot origin in the pool
+vec2 inPage = fract(vuv * 128.0) * 128.0;
+float d = texelFetch(physicalPool, ivec2(slot + inPage), 0).r;</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 3:00</div><h2>Caching: most pages do not change</h2><p>If the sun, the page and everything in it stayed still since last frame, the page's contents are still right. Keep it. Only new pages and pages touched by moving objects get re-rendered.</p>
+<ul><li>Objects that move mark the pages their bounds overlap as invalid. Untick "Cache pages" in the demo to see how much work caching saves, and watch the cart.</li><li>Clipmap levels move with the camera in whole-page steps, so cached pages stay aligned.</li><li>When the sun moves, everything is invalid. That is why time-of-day changes are usually stepped slowly.</li></ul></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 2:30</div><h2>Rendering many small pages</h2><p>Drawing hundreds of separate 128² pages with ordinary draw calls would cost far too much. UE5 relies on Nanite clusters: each cluster is culled against each dirty page, and only overlapping clusters are rasterised into that page. Without fine-grained geometry the idea still works, but the culling has to be coarser.</p>
+<p>Finish with filtering: Unreal's shadow map ray tracing (SMRT) samples several points in the virtual map along short rays toward the light, which gives contact-hardening soft shadows from the same data.</p></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>The screen bounds how many shadow texels can ever be needed.</li><li>Clipmap levels around the camera; a pixel picks its level from its footprint.</li><li>Mark pages from visible pixels, allocate from a pool, write a page table.</li><li>Cache clean pages; moving objects invalidate the pages they touch.</li><li>Render dirty pages with per-page culling, sample through the page table.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>Unreal's virtual shadow map debug views (page visualisation and cache).</li><li>A comparison against four cascades on a wide landscape.</li><li>A flying camera with the page overlay on.</li><li>This page's demo, recorded with and without caching.</li></ul>
+  <h3>Further reading</h3><ul><li>Epic Games, Virtual Shadow Maps (Unreal Engine 5 documentation).</li><li>Lefohn et al., Resolution-Matched Shadow Maps (2007).</li><li>Fernando et al., Adaptive Shadow Maps (2001).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="cascaded-shadows.html">Previous: Cascaded shadow maps</a><a href="clustered-lighting.html">Next: Clustered and tiled lighting</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/virtual-shadow-maps.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

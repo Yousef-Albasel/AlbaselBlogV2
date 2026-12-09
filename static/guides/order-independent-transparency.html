@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order-independent transparency</title>
+<meta name="claude:search" content="Illustrated video plan explaining order-independent transparency (OIT). A live demo draws three intersecting translucent panels in a cyclic overlap and compares unsorted blending, per-object sorting, weighted blended OIT and an exact per-pixel sorted reference, with an opacity slider. Milestones cover the over operator, sorting by object, cyclic and intersecting cases, depth peeling, per-pixel linked lists and weighted blended OIT.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-tricks">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks" aria-current=page>Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Order-independent transparency: when sorting is not enough</h1><p>Opaque things can be drawn in any order thanks to the depth buffer. See-through things can not: the blend depends on which is in front. Sorting objects mostly works, until surfaces intersect or overlap in a cycle. Order-independent methods solve it per pixel, exactly or approximately.</p></div>
+      <div class="facts">
+        <div><b>Length</b>13 to 16 minutes, 6 milestones</div>
+        <div><b>Audience</b>Knows alpha blending and the depth buffer</div>
+        <div><b>Builds on</b>Alpha blending, the depth buffer</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Over</a><a href="#m2">2 Sorting</a><a href="#m3">3 Peeling</a><a href="#m4">4 Lists</a><a href="#m5">5 Weighted</a><a href="#m6">6 Choosing</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="oit" aria-label="Three intersecting translucent panels blended with the chosen transparency method"></canvas></div>
+<div class="ctrls">
+<label><input type="radio" name="oitM" value="0"> Unsorted</label><label><input type="radio" name="oitM" value="1" checked> Sorted by object</label><label><input type="radio" name="oitM" value="2"> Weighted blended</label><label><input type="radio" name="oitM" value="3"> Exact per pixel</label>
+<label>Opacity <input type="range" id="oitA" min="10" max="95" value="60"><output id="oitAO">0.60</output></label>
+<label><input type="checkbox" id="oitR" checked> Rotate</label>
+<label><input type="checkbox" id="oitD"> Show difference</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. Three coloured glass panels pass through each other. Sorted by object, one panel jumps in front of another as they turn. Switch to exact: correct at every pixel. Say: "Every engine has this bug. Here is why sorting cannot fix it, and what does."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="order-independent-transparency" data-files="js/order-independent-transparency.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>Three ways to draw glass</h2><p>Sorting happens per object on the CPU. Exact OIT sorts fragments per pixel. Weighted blended OIT skips sorting and approximates.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 300" role="img" aria-label="Transparency approaches: sort objects, store and sort per-pixel fragment lists, or accumulate weighted sums and composite, then blend over the opaque image"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="115" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="145.0" text-anchor="middle" font-weight="600">Transparent draws</text><text x="105.0" y="163.0" text-anchor="middle" opacity=".75">after opaque</text><rect x="260" y="20" width="220" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="370.0" y="41.0" text-anchor="middle" font-weight="600">Sort objects</text><text x="370.0" y="59.0" text-anchor="middle" opacity=".75">back to front, CPU;</text><text x="370.0" y="77.0" text-anchor="middle" opacity=".75">fails on intersections</text><rect x="260" y="115" width="220" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="370.0" y="136.0" text-anchor="middle" font-weight="600">Per-pixel lists</text><text x="370.0" y="154.0" text-anchor="middle" opacity=".75">store all fragments,</text><text x="370.0" y="172.0" text-anchor="middle" opacity=".75">sort, blend: exact</text><rect x="260" y="210" width="220" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="370.0" y="231.0" text-anchor="middle" font-weight="600">Weighted blended</text><text x="370.0" y="249.0" text-anchor="middle" opacity=".75">sum colour × weight,</text><text x="370.0" y="267.0" text-anchor="middle" opacity=".75">one pass, approximate</text><rect x="560" y="210" width="200" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="660.0" y="231.0" text-anchor="middle" font-weight="600">Composite pass</text><text x="660.0" y="249.0" text-anchor="middle" opacity=".75">divide by weights,</text><text x="660.0" y="267.0" text-anchor="middle" opacity=".75">apply coverage</text><rect x="820" y="115" width="160" height="70" rx="8" fill="var(--acc)"/><text x="900.0" y="145.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Over opaque</text><text x="900.0" y="163.0" text-anchor="middle" opacity=".75" fill="var(--accink)">image</text><path d="M190 150H225V55H258" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M190 150H258" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M190 150H225V245H258" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M480 245H558" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M480 55H790V140H818" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M480 150H818" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M760 245H790V160H818" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Depth peeling, the older exact method, renders the scene once per layer instead of storing lists.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 2:00</div><h2>The over operator depends on order</h2><p>Alpha blending computes <code>result = src × α + dst × (1 − α)</code>: the new colour goes over what is already there. Blending red over blue is not blue over red. So transparent surfaces must be drawn from back to front, while opaque ones only need the depth test.</p><p>"Unsorted" in the demo draws in a fixed order every frame: whichever panel happens to be drawn last always looks in front.</p></div>
+  <div class="side"><pre>// fixed-function blend state for &quot;over&quot;
+glEnable(GL_BLEND);
+glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+glDepthMask(GL_FALSE);   // test against opaque depth, do not write</pre></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:00</div><h2>Sort by object, and where it breaks</h2><p>The usual fix: sort transparent objects by distance from the camera each frame. That is correct only if objects never overlap in depth. Two panels that intersect are each partly in front of the other. Three panels can overlap in a cycle: A over B, B over C, C over A. No order of whole objects is right.</p><p>Watch "Sorted by object": the panels swap abruptly as their centres pass each other, and the intersections are wrong.</p></div>
+  <div class="side"><pre>std::sort(transparent.begin(), transparent.end(),
+    [&amp;](const Draw&amp; a, const Draw&amp; b) {
+        return dist2(a.center, cam) &gt; dist2(b.center, cam);  // far first
+    });</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 2:00</div><h2>Depth peeling</h2><p>Render the transparent scene several times. Pass 1 keeps the nearest fragment per pixel. Pass 2 keeps the nearest fragment behind the depth from pass 1, and so on: each pass peels one layer. Blend the layers in order. Exact, but N layers cost N full passes.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 3:00</div><h2>Per-pixel fragment lists</h2><p>With atomic counters and writable buffers, one pass can store every transparent fragment in a linked list per pixel (Yang et al. 2010). A full-screen pass then sorts each pixel's short list and blends it. This is "Exact per pixel".</p><ul><li>Correct for intersections and cycles.</li><li>Memory depends on how many layers there are, which is unbounded. Real versions cap it (k-buffer) or merge the farthest fragments.</li></ul></div>
+  <div class="side"><pre>// pass 1, per transparent fragment
+uint idx  = atomicAdd(counter, 1u);
+uint prev = imageAtomicExchange(heads, ivec2(gl_FragCoord.xy), idx);
+nodes[idx] = Node(color, gl_FragCoord.z, prev);
+
+// pass 2, per pixel: walk the list, sort by depth (insertion sort), blend back to front</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 3:00</div><h2>Weighted blended OIT</h2><p>McGuire and Bavoil (2013) skip sorting entirely. Every fragment adds its premultiplied colour times a weight into one buffer, and multiplies the background coverage by (1 − α) in another. The weight falls with depth, so nearer fragments count more. A final pass divides by the summed weights.</p><p>It is one pass, fixed memory and order-independent, so it never pops. It is an approximation: colours of overlapping layers blend rather than stack. Good for smoke, particles and foliage cards; less good for strongly coloured glass.</p></div>
+  <div class="side"><pre>// accumulation pass, blend ONE, ONE for accum and ZERO, ONE_MINUS_SRC_ALPHA for reveal
+float w = clamp(pow(min(1.0, a * 10.0) + 0.01, 3.0) * 1e8 * pow(1.0 - z * 0.9, 3.0), 1e-2, 3e3);
+accum  = vec4(color * a, a) * w;
+reveal = a;
+// composite pass
+vec4  A = texture(accumTex, uv);  float r = texture(revealTex, uv).r;
+vec3  col = A.rgb / max(A.a, 1e-5);
+fragColor = vec4(col, 1.0 - r);   // blended over the opaque image</pre></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 1:30</div><h2>Which one to use</h2><ul><li>Few transparent objects that do not intersect: sort them. Most games.</li><li>Particles and smoke: weighted blended, or sorted particles within one system.</li><li>CAD, medical and anything with many intersecting layers: per-pixel lists or a k-buffer.</li><li>Hair: dedicated methods, often a few sorted layers plus weighted for the rest.</li></ul></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Alpha blending depends on draw order.</li><li>Sorting objects fails for intersecting and cyclic overlaps.</li><li>Depth peeling: exact, one pass per layer.</li><li>Per-pixel lists: exact in one pass, memory grows with layers.</li><li>Weighted blended: one pass, fixed memory, approximate.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>A game's glass or particle sorting bug, paused.</li><li>Three panels in a cycle, rotated slowly.</li><li>Weighted blended against exact, side by side.</li></ul>
+  <h3>Further reading</h3><ul><li>Everitt, Interactive Order-Independent Transparency (NVIDIA 2001).</li><li>Yang et al., Real-Time Concurrent Linked List Construction on the GPU (EGSR 2010).</li><li>McGuire, Bavoil, Weighted Blended Order-Independent Transparency (JCGT 2013).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="virtual-geometry.html">Previous: Mesh clusters and virtual geometry</a><a href="gpu-driven-culling.html">Next: Bindless and GPU-driven culling</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/order-independent-transparency.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

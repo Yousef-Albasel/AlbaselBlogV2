@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dithering and blue noise</title>
+<meta name="claude:search" content="Illustrated video plan explaining dithering and blue noise. A live demo quantises a gradient and a shaded sphere to a few levels and compares no dithering, white noise, Bayer ordered dithering, interleaved gradient noise and void-and-cluster blue noise, shows each threshold texture and its frequency spectrum, and animates the noise over time with a golden-ratio offset. Milestones cover banding, the dithering idea, white noise, ordered dithering, blue noise and how games use it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-tricks">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks" aria-current=page>Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Dithering and blue noise: making few colours look like many</h1><p>Whenever a value is rounded, whether to 8-bit colour, a few shadow samples or one ray per pixel, smooth gradients turn into bands. Adding a little noise before rounding hides the bands. The kind of noise decides whether the result looks grainy, patterned or clean, and blue noise is the one that looks cleanest.</p></div>
+      <div class="facts">
+        <div><b>Length</b>12 to 15 minutes, 6 milestones</div>
+        <div><b>Audience</b>Anyone who has seen banding in a sky or a fog gradient</div>
+        <div><b>Builds on</b>None, Fourier basics help</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Banding</a><a href="#m2">2 Dither</a><a href="#m3">3 White noise</a><a href="#m4">4 Ordered</a><a href="#m5">5 Blue noise</a><a href="#m6">6 In games</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(320px,42vw,520px)"><canvas id="bn" aria-label="A gradient and sphere quantised to a few levels with the chosen dithering, plus the noise texture and its spectrum"></canvas></div>
+<div class="ctrls">
+<label><input type="radio" name="bnM" value="0"> None</label><label><input type="radio" name="bnM" value="1"> White noise</label><label><input type="radio" name="bnM" value="2"> Bayer 8×8</label><label><input type="radio" name="bnM" value="3"> Interleaved gradient</label><label><input type="radio" name="bnM" value="4" checked> Blue noise</label>
+<label>Levels <input type="range" id="bnL" min="2" max="16" value="4"><output id="bnLO">4</output></label>
+<label>Pixel size <input type="range" id="bnZ" min="1" max="6" value="3"><output id="bnZO">3</output></label>
+<label><input type="checkbox" id="bnT"> Animate</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. A smooth sphere drawn with only four shades. Without dithering, ugly bands. White noise: grainy. Bayer: a crosshatch pattern. Blue noise: it looks like a smooth sphere. Say: "Same four colours in every one. The only difference is which noise we added."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="blue-noise" data-files="js/blue-noise.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>Where dithering happens</h2><p>Any time a continuous value becomes a coarse one. The noise is usually a small tiling texture, offset per frame so TAA can average it.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 250" role="img" aria-label="Dithering: a smooth value plus a tiled noise texture, offset per frame, is rounded to the output precision"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="90" width="180" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="110.0" y="111.0" text-anchor="middle" font-weight="600">Smooth value</text><text x="110.0" y="129.0" text-anchor="middle" opacity=".75">colour, shadow,</text><text x="110.0" y="147.0" text-anchor="middle" opacity=".75">ray count, alpha</text><rect x="270" y="20" width="200" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="370.0" y="41.0" text-anchor="middle" font-weight="600">Noise texture</text><text x="370.0" y="59.0" text-anchor="middle" opacity=".75">64 × 64 blue noise,</text><text x="370.0" y="77.0" text-anchor="middle" opacity=".75">tiled</text><rect x="270" y="160" width="200" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="370.0" y="181.0" text-anchor="middle" font-weight="600">Frame offset</text><text x="370.0" y="199.0" text-anchor="middle" opacity=".75">golden ratio</text><text x="370.0" y="217.0" text-anchor="middle" opacity=".75">per frame</text><rect x="540" y="90" width="190" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="635.0" y="120.0" text-anchor="middle" font-weight="600">Add, then round</text><text x="635.0" y="138.0" text-anchor="middle" opacity=".75">quantise</text><rect x="800" y="90" width="180" height="70" rx="8" fill="var(--acc)"/><text x="890.0" y="111.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Output</text><text x="890.0" y="129.0" text-anchor="middle" opacity=".75" fill="var(--accink)">8-bit, or 1 sample,</text><text x="890.0" y="147.0" text-anchor="middle" opacity=".75" fill="var(--accink)">or alpha test</text><path d="M200 125H538" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M470 55H505V115H538" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M470 195H505V140H538" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M730 125H798" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>The same idea is used for 8-bit output, stochastic transparency, soft shadows with few samples and ray tracing with one ray per pixel.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 1:30</div><h2>Banding</h2><p>A slow gradient rounded to a few levels becomes flat bands with sharp steps. Our eyes are very good at finding edges, so the steps show even at 8 bits per channel in dark skies and fog. Pick "None" and lower the levels.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:00</div><h2>Add noise before rounding</h2><p>Add a random offset of up to one step before rounding. A value 30 percent of the way between two levels becomes the upper level for about 30 percent of pixels. On average the gradient is right; the error has turned from bands into noise.</p></div>
+  <div class="side"><pre>float levels = 4.0;
+float n = texture(noiseTex, gl_FragCoord.xy / 64.0).r;     // 0..1
+float q = floor(value * (levels - 1.0) + n) / (levels - 1.0);</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 2:00</div><h2>White noise: right on average, grainy up close</h2><p>Independent random numbers per pixel have equal energy at all frequencies: a flat spectrum. Low frequencies are a problem: neighbouring pixels sometimes get similar values by chance, forming clumps and holes that look like grain.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 2:00</div><h2>Ordered dithering: Bayer matrices</h2><p>A Bayer matrix is a fixed tile where thresholds are spread as evenly as possible (built recursively from a 2 by 2 pattern). No clumps, but strong regular frequencies: a crosshatch pattern that is easy to spot. Interleaved gradient noise (Jimenez 2014) is a one-line formula with similar structure, popular because it needs no texture.</p></div>
+  <div class="side"><pre>// Bayer, recursively: M(2n) = [[4M, 4M+2], [4M+3, 4M+1]]
+float ign(vec2 p) {   // interleaved gradient noise
+    return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 3:00</div><h2>Blue noise: only high frequencies</h2><p>Blue noise has almost no low-frequency energy: values are evenly spread with no clumps, but without a regular pattern. The spectrum in the demo shows a dark centre (no low frequencies) and an even ring, while white noise is flat and Bayer is a few bright spikes.</p><p>It is generated offline. The void-and-cluster algorithm (Ulichney 1993), used for the texture in this demo, repeatedly finds the tightest cluster and the largest void under a Gaussian blur and assigns ranks so that every threshold level is evenly spread.</p></div>
+  <div class="side"><pre>// void and cluster, ranking phase (sketch)
+energy = gaussianBlur(points);                  // toroidal, sigma ~ 1.5
+for (rank = n; rank &lt; N * N; ++rank) {
+    p = argmin(energy where !points);           // largest void
+    points[p] = 1; rank[p] = rank; energy += splat(p);
+}
+threshold = rank / (N * N);</pre></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 2:30</div><h2>Blue noise in games</h2><ul><li>Dithering 8-bit output and gradients in skies and fog.</li><li>Stochastic transparency and LOD cross-fades: alpha-test against blue noise instead of blending.</li><li>Few-sample effects: soft shadows, SSAO, volumetric fog, ray-traced reflections. Blue noise errors look like fine grain that the denoiser or TAA removes easily.</li><li>Animate it: add frame × 0.618 (the golden ratio) and wrap, so each pixel walks through thresholds evenly over time. Tick "Animate".</li></ul></div>
+  <div class="side"><pre>float n = texelFetch(blueNoise, ivec2(gl_FragCoord.xy) &amp; 63, 0).r;
+n = fract(n + float(frameIndex) * 0.61803398875);   // temporal golden ratio offset</pre></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Rounding smooth values causes bands.</li><li>Add noise before rounding: correct on average.</li><li>White noise clumps; Bayer shows a pattern.</li><li>Blue noise has only high frequencies, so it looks smooth.</li><li>Animate with a golden-ratio offset so TAA averages it away.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>A banded sky in a real game, then dithered.</li><li>Each noise texture next to its spectrum.</li><li>Ray-traced shadows with white noise against blue noise at one sample per pixel.</li></ul>
+  <h3>Further reading</h3><ul><li>Ulichney, The Void-and-Cluster Method for Dither Array Generation (1993).</li><li>Jimenez, Next Generation Post Processing in Call of Duty: Advanced Warfare (SIGGRAPH 2014).</li><li>Wolfe, Morrical, Akenine-Möller, Ramamoorthi, Spatiotemporal Blue Noise Masks (EGSR 2022).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="gpu-driven-culling.html">Previous: Bindless and GPU-driven culling</a><a href="ps1-wobble.html">Next: The PS1 look</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/blue-noise.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

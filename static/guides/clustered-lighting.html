@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clustered lighting</title>
+<meta name="claude:search" content="Illustrated video plan explaining tiled and clustered light culling. A live top-down demo divides a view frustum into tiles and exponential depth slices, bins moving point lights into clusters and shows a heatmap of lights per cluster. Milestones cover the naive loop, tiles, depth slices, the light assignment pass, the data layout and shading.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-lighting">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting" aria-current=page>Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Clustered lighting: how a game shades a thousand lights per frame</h1><p>Looping over every light for every pixel dies at a few dozen lights. Tiled and clustered shading split the view into a grid, find which lights touch each cell once per frame, and let each pixel loop only over its own cell's short list.</p></div>
+      <div class="facts">
+        <div><b>Length</b>14 to 17 minutes, 6 milestones</div>
+        <div><b>Audience</b>Has written a point light shader</div>
+        <div><b>Builds on</b>Forward and deferred shading, view space, compute shaders</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Naive loop</a><a href="#m2">2 Tiles</a><a href="#m3">3 Slices</a><a href="#m4">4 Assignment</a><a href="#m5">5 Data layout</a><a href="#m6">6 Limits</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="cl" aria-label="Top-down view frustum split into clusters, coloured by how many lights touch each"></canvas></div>
+<div class="ctrls">
+<label>Lights <input type="range" id="clN" min="10" max="400" value="120"><output id="clNO">120</output></label>
+<label>Tiles across <input type="range" id="clT" min="2" max="24" value="12"><output id="clTO">12</output></label>
+<label>Depth slices <input type="range" id="clS" min="1" max="24" value="12"><output id="clSO">12</output></label>
+<label><input type="checkbox" id="clE" checked> Exponential slices</label>
+<label><input type="checkbox" id="clA" checked> Animate</label>
+</div>
+<div class="stats"><div><b id="clNaive">0</b>tests per pixel, naive</div><div><b id="clAvg">0</b>lights per cluster, average</div><div><b id="clMax">0</b>worst cluster</div></div>
+<p class="cap">Hook, 0:00 to 1:00. A street at night with 400 small lights. The naive shader tests all 400 at every pixel. With clusters, an average pixel tests a handful. Set slices to 1 to see plain tiles and how depth slicing helps. Say: "This is how a game draws a city at night."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="clustered-lighting" data-files="js/clustered-lighting.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>The clustered frame</h2><p>One extra compute pass builds the light lists. Everything else is ordinary shading that reads a little index data.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 980 300" role="img" aria-label="Clustered lighting: lights and the cluster grid feed a compute pass that writes a cluster table and an index list; shading reads its cluster&#x27;s range"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="40" width="170" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="65.0" text-anchor="middle" font-weight="600">Light list</text><text x="105.0" y="83.0" text-anchor="middle" opacity=".75">position, radius, colour</text><rect x="20" y="180" width="170" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="205.0" text-anchor="middle" font-weight="600">Cluster grid</text><text x="105.0" y="223.0" text-anchor="middle" opacity=".75">tiles × slices, view space</text><rect x="250" y="100" width="200" height="80" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="350.0" y="126.0" text-anchor="middle" font-weight="600">Assign lights</text><text x="350.0" y="144.0" text-anchor="middle" opacity=".75">compute: sphere vs</text><text x="350.0" y="162.0" text-anchor="middle" opacity=".75">cluster AABB</text><rect x="510" y="40" width="200" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="610.0" y="65.0" text-anchor="middle" font-weight="600">Cluster table</text><text x="610.0" y="83.0" text-anchor="middle" opacity=".75">offset, count per cluster</text><rect x="510" y="180" width="200" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="610.0" y="205.0" text-anchor="middle" font-weight="600">Index list</text><text x="610.0" y="223.0" text-anchor="middle" opacity=".75">light ids, packed</text><rect x="770" y="100" width="190" height="80" rx="8" fill="var(--acc)"/><text x="865.0" y="126.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Shading</text><text x="865.0" y="144.0" text-anchor="middle" opacity=".75" fill="var(--accink)">find own cluster,</text><text x="865.0" y="162.0" text-anchor="middle" opacity=".75" fill="var(--accink)">loop its lights</text><path d="M190 70H220V125H248" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M190 210H220V155H248" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M450 125H480V70H508" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M450 155H480V210H508" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M710 70H740V125H768" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M710 210H740V155H768" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Works the same with forward and deferred shading. Forward+ is the name for the forward version.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 1:30</div><h2>The naive loop and why it fails</h2><p>The simplest shader loops over every light for every pixel. Most lights are tiny and far away, so almost every iteration does nothing, but it still costs. 100 lights at 1080p is 200 million light tests per frame.</p>
+<p>Deferred shading reorganised this as one draw per light, but every light then reads the G-buffer again, which is a bandwidth problem. Both versions need a way to skip lights that cannot matter.</p></div>
+  <div class="side"><pre>for (int i = 0; i &lt; lightCount; ++i) {      // every light, every pixel
+    vec3 d = lights[i].pos - worldPos;
+    float dist = length(d);
+    if (dist &gt; lights[i].radius) continue;     // almost always taken
+    color += Shade(lights[i], d / dist, dist);
+}</pre></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:30</div><h2>Tiled shading: a 2D grid on the screen</h2><p>Split the screen into tiles, for example 16 by 16 pixels. For each tile, find the lights whose spheres overlap the tile's slice of the view frustum, and store their indices. Each pixel loops over its tile's list.</p>
+<p>The weakness: a tile is a long thin wedge from the near plane to the far plane. A tile that shows a nearby wall in front of a distant lit street still gets every light along the whole wedge. Set depth slices to 1 in the demo and look at the columns.</p>
+<p>Tiled deferred fixes some of it by using the tile's min and max depth from the depth buffer, but a tile with an edge in it still spans everything in between.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 2:30</div><h2>Clusters: slice the wedges by depth</h2><p>Clustered shading (Olsson, Billeter and Assarsson, 2012) also slices each tile along depth. Now a cluster is a small box-like cell, and each one touches only the lights really near it.</p>
+<p>Slice depth <b>exponentially</b>, so the slices are thin near the camera and long far away. This matches perspective: each cluster then covers about the same number of pixels. The id of a slice comes straight from view depth with one log:</p></div>
+  <div class="side"><pre>// near n, far f, S slices
+int slice = int(floor(log(viewZ) * S / log(f / n) - S * log(n) / log(f / n)));
+ivec3 cluster = ivec3(gl_FragCoord.xy / tileSize, slice);</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 3:00</div><h2>The light assignment pass</h2><p>Once per frame a compute shader builds the lists. One common layout: one thread per cluster. It computes the cluster's bounding box in view space and tests every light's sphere against it. Lights that pass are appended to the cluster's range.</p>
+<ul><li>Sphere against box: clamp the sphere centre to the box, compare the distance with the radius.</li><li>With many lights, first cull lights against the frustum, or build a light BVH, so each cluster tests fewer.</li><li>Cluster boxes only depend on the projection, so they can be built once and cached until the field of view changes.</li></ul></div>
+  <div class="side"><pre>bool SphereAABB(vec3 c, float r, vec3 bmin, vec3 bmax) {
+    vec3 q = clamp(c, bmin, bmax);
+    return dot(q - c, q - c) &lt;= r * r;
+}
+// per cluster: for each light (view space) if SphereAABB(...) list[count++] = i;</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 2:00</div><h2>Data layout: offset, count, index list</h2><p>Each cluster stores two numbers: where its lights start in one shared index list, and how many there are. The index list is a packed array of light ids. Lights themselves sit once in a buffer.</p>
+<p>That keeps memory proportional to the number of light-cluster overlaps, not clusters times maximum lights.</p></div>
+  <div class="side"><pre>struct Cluster { uint offset; uint count; };
+layout(std430) buffer Clusters { Cluster clusters[]; };
+layout(std430) buffer Indices  { uint lightIndex[]; };
+
+Cluster c = clusters[ClusterId(gl_FragCoord.xy, viewZ)];
+for (uint i = 0u; i &lt; c.count; ++i)
+    color += Shade(lights[lightIndex[c.offset + i]], worldPos, N);</pre></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 2:00</div><h2>Where it is used and where it struggles</h2><ul><li>Used in Doom (2016), Detroit: Become Human, many Unity and Unreal projects (Unity's Forward+ path, Unreal's clustered deferred).</li><li>It lets forward rendering handle many lights, which keeps MSAA and transparency easy.</li><li>It struggles with very large lights, which land in many clusters, and with shadows: every shadowed light still needs its own shadow map, which is the real limit on light counts.</li></ul></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>The naive loop tests every light at every pixel.</li><li>Tiles: a 2D grid of light lists, but each tile is a long wedge.</li><li>Clusters: slice the wedges exponentially by depth.</li><li>One compute pass tests light spheres against cluster boxes.</li><li>Offset and count per cluster, plus one shared index list.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>A night scene with hundreds of lights, with a heatmap overlay of lights per pixel.</li><li>The same heatmap with tiles only, then clusters.</li><li>This page's demo with slices going from 1 to 16.</li></ul>
+  <h3>Further reading</h3><ul><li>Olsson, Billeter, Assarsson, Clustered Deferred and Forward Shading (HPG 2012).</li><li>Harada, McKee, Yang, Forward+: Bringing Deferred Lighting to the Next Level (2012).</li><li>Sousa, Geffroy, The Devil is in the Details: idTech 666 (SIGGRAPH 2016).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="virtual-shadow-maps.html">Previous: Virtual shadow maps</a><a href="spherical-harmonics.html">Next: Spherical harmonics for ambient light</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/clustered-lighting.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

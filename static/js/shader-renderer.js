@@ -76,7 +76,7 @@
     this.compileTimer = null;
 
     // Get initial shader source
-    var scriptEl = container.querySelector('script[type="x-shader/x-fragment"]');
+    var scriptEl = container.querySelector('script[type="x-shader/x-fragment"], pre.shader-source');
     this.fragmentSource = scriptEl ? scriptEl.textContent.trim() : '';
 
     this.init();

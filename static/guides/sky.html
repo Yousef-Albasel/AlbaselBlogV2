@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day and night sky</title>
+<meta name="claude:search" content="Illustrated plan for a video on a procedural day and night cycle in a farming game. A live WebGL sky shader runs at the top with an hour slider and layer toggles for the gradient, sun glow, horizon band, god rays, clouds, stars, fog and lanterns. Milestones, talking points, GLSL snippets and graphs of the sun glow, fog and lantern falloff.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-sky">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="shadows.html">Stable shadows</a><a href="sky.html" aria-current="page">Day and night</a><a href="water.html">Fresnel water</a><a href="index.html#library">Topics library</a></nav>
+    <div class="hero">
+      <div>
+        <h1>One clock, one sky: a day and night cycle with no textures</h1>
+        <p>The whole sky is one fullscreen shader, and every surface in the world reads the same few values from the game clock. That shared source is why dusk looks right everywhere at once.</p>
+      </div>
+      <div class="facts">
+        <div><b>Length</b>16 to 20 minutes, 9 milestones</div>
+        <div><b>Audience</b>Knows what a fragment shader is</div>
+        <div><b>Files</b><code>sky.shader</code> <code>environment/Sky.cpp</code> <code>scene/Scene.cpp</code> <code>Renderer.cpp</code> and the shared lighting block</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m2">2 Fullscreen ray</a><a href="#m3">3 Keyframes</a><a href="#m4">4 Sun</a><a href="#m5">5 Horizon, rays</a><a href="#m6">6 Clouds</a><a href="#m7">7 Stars</a><a href="#m8">8 World agrees</a><a href="#m9">9 Lanterns</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+
+<section class="band stage" id="hook">
+  <div class="wrap">
+    <div class="demo" style="height:clamp(300px,42vw,540px)"><canvas id="sky" aria-label="Live procedural sky and ground at the chosen hour"></canvas></div>
+    <div class="ctrls">
+      <button type="button" id="play">Play the day</button>
+      <label>Hour <input type="range" id="hr" min="0" max="23.99" step="0.01" value="18"><output id="hrO">18:00</output></label>
+      <button type="button" data-h="6.3">Dawn</button><button type="button" data-h="12">Noon</button><button type="button" data-h="18.1">Dusk</button><button type="button" data-h="22">Night</button>
+      <label>Cloud threshold <input type="range" id="cov" min="35" max="85" value="58"><output id="covO">0.58</output></label>
+    </div>
+    <div class="ctrls">
+      <label><input type="checkbox" id="lSun" checked> Sun glow</label><label><input type="checkbox" id="lHz" checked> Horizon band</label><label><input type="checkbox" id="lRays" checked> God rays</label><label><input type="checkbox" id="lCl" checked> Clouds</label><label><input type="checkbox" id="lSt" checked> Stars</label><label><input type="checkbox" id="lGr" checked> Ground and fog</label><label><input type="checkbox" id="lLamp" checked> Lantern</label><label><input type="checkbox" id="lFix"> Fog stuck at day blue</label><label><input type="checkbox" id="lDbg"> Ray direction as colour</label>
+    </div>
+    <p class="cap">Hook, 0:00 to 1:00. This is the game's sky shader running in your browser, with a flat field and one lantern added so you can see the world follow the sky. Play the day for the timelapse. Say: "There's no skybox here, no texture, no HDRI. The whole sky is one shader, and the whole world takes its colours from one clock." The sun path and the night and midday colours here are stand-ins; dawn and dusk use the game's keyframe values.</p>
+  </div>
+</section>
+
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demos on this page run: the page markup, the demo script and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="sky" data-files="js/sky.js,js/site.js"></div>
+</div></section>
+<section class="band sys ms" id="system"><div class="wrap">
+  <div>
+    <div class="when">Milestone 1, about 1:30</div>
+    <h2>The architecture: one clock drives everything</h2>
+    <p>Nothing in the renderer has its own idea of the time. The clock gives an hour; the scene turns it into a handful of values; every shader reads those values. The sky, the fog on the fields, the water's reflection and the lanterns all agree because they share one source.</p>
+    <p>Start the video with this diagram and keep returning to it: each milestone lights up one arrow.</p>
+  </div>
+  <figure class="fig"><svg viewBox="0 0 520 380" role="img" aria-label="The game clock's hour feeds sky colours, the sun path and the night factor, which fan out to the sky shader, every lit shader, the fog and clear colour, and the lanterns.">
+    <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+      <rect x="16" y="160" width="110" height="56" rx="8" fill="#c94f22"/><text x="71" y="185" text-anchor="middle" fill="#fff" font-weight="600">Game clock</text><text x="71" y="203" text-anchor="middle" fill="#fff">hour 0 to 24</text>
+      <g fill="none" stroke="#c94f22" stroke-width="2"><rect x="170" y="40" width="150" height="56" rx="8"/><rect x="170" y="160" width="150" height="56" rx="8"/><rect x="170" y="280" width="150" height="56" rx="8"/></g>
+      <text x="245" y="64" text-anchor="middle" font-weight="600">SkyColorsAt</text><text x="245" y="82" text-anchor="middle" opacity=".7">zenith, horizon</text>
+      <text x="245" y="184" text-anchor="middle" font-weight="600">Sun path</text><text x="245" y="202" text-anchor="middle" opacity=".7">direction, colours</text>
+      <text x="245" y="304" text-anchor="middle" font-weight="600">Night factor</text><text x="245" y="322" text-anchor="middle" opacity=".7">0 day, 1 night</text>
+      <g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="370" y="14" width="136" height="40" rx="6"/><rect x="370" y="74" width="136" height="40" rx="6"/><rect x="370" y="134" width="136" height="40" rx="6"/><rect x="370" y="194" width="136" height="40" rx="6"/><rect x="370" y="254" width="136" height="40" rx="6"/><rect x="370" y="314" width="136" height="40" rx="6"/></g>
+      <text x="438" y="39" text-anchor="middle">Sky shader</text><text x="438" y="99" text-anchor="middle">Fog = horizon</text><text x="438" y="159" text-anchor="middle">Water reflection</text><text x="438" y="219" text-anchor="middle">Lit shaders</text><text x="438" y="279" text-anchor="middle">Shadow box</text><text x="438" y="339" text-anchor="middle">Stars, lanterns</text>
+      <g stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#a3)">
+        <path d="M126 188H145V68H168"/><path d="M126 188H168"/><path d="M145 188V308H168"/>
+        <path d="M320 60H345V34H368"/><path d="M345 60V94H368"/><path d="M345 94V154H368"/>
+        <path d="M320 180H355V214H368"/><path d="M355 180V274H368"/><path d="M355 180V40" stroke-dasharray="3 3"/>
+        <path d="M320 308H345V334H368"/>
+      </g>
+    </g></svg>
+    <figcaption>Every colour you see at dusk traces back to the clock through one of these arrows.</figcaption></figure>
+</div></section>
+
+<section class="band ms" id="m2"><div class="wrap">
+  <div>
+    <div class="when">Milestone 2, about 2:00</div>
+    <h2>Draw the sky as one fullscreen pass, per pixel ray</h2>
+    <p>The sky is a quad covering the screen. For each pixel the shader undoes the projection and the view to get the world direction the camera looks through that pixel. From then on, every part of the sky is a function of that one direction.</p>
+    <ul>
+      <li>Setting <code>w = 0</code> makes it a direction, so the camera's position doesn't apply. The sky stays infinitely far away however far you walk.</li>
+      <li><code>Sky.cpp</code> saves the GL state, turns depth writes off, draws and restores, so the sky never hides the world.</li>
+    </ul>
+    <p>Tick "Ray direction as colour" in the demo. That debug view makes the idea click instantly: right is red, up is green, toward you is blue.</p>
+  </div>
+  <div class="side">
+    <figure class="fig"><svg viewBox="0 0 460 220" role="img" aria-label="A camera sends one ray per pixel through the screen into the sky">
+      <g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+        <circle cx="50" cy="150" r="8"/><text x="24" y="182">camera</text>
+        <path d="M170 40V200" stroke="currentColor" stroke-width="3"/><text x="140" y="216">screen</text>
+        <g stroke="#c94f22" stroke-width="1.6"><path d="M50 150L430 20"/><path d="M50 150L430 90"/><path d="M50 150L430 160"/></g>
+        <g fill="#c94f22"><circle cx="170" cy="109" r="4"/><circle cx="170" cy="131" r="4"/><circle cx="170" cy="151" r="4"/></g>
+        <text x="300" y="20">rayDir per pixel</text><text x="210" y="120" opacity=".7">same direction, any position</text>
+      </g></svg><figcaption>Undo projection, then rotate by the inverse view. Translation never touches a direction.</figcaption></figure>
+<pre>vec2 ndc = v_UV * 2.0 - 1.0;
+vec4 clipPos = vec4(ndc, 1.0, 1.0);
+vec4 viewPos = invProjection * clipPos;    // back to view space
+viewPos = vec4(viewPos.xy, -1.0, 0.0);     // a direction: w = 0
+vec3 rayDir = normalize((invView * viewPos).xyz);</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m3"><div class="wrap">
+  <div>
+    <div class="when">Milestone 3, about 2:30</div>
+    <h2>Sky colours come from keyframes by hour</h2>
+    <p>The sky has two colours that change through the day, zenith (straight up) and horizon. <code>SkyColorsAt</code> in <code>Scene.cpp</code> stores them at key hours and blends linearly between the two keys around the current time: night, dawn, day, dusk, night. Hour 24 repeats hour 0, so midnight wraps.</p>
+    <p>Why keyframes and not a physical scattering model: full art control, a few numbers to tune, and for a cozy game the mood matters more than physical accuracy.</p>
+    <p>The shader then builds a three-band gradient: horizon up to a mid colour at 30 degrees, mid up to zenith, and a slightly darker band below the horizon.</p>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="strip" style="height:170px" aria-label="Twenty four hours of sky: each column runs from the zenith colour at the top to the horizon colour at the bottom"></canvas>
+      <figcaption>The full day as columns, zenith at the top and horizon at the bottom. Ticks mark keyframes; the line follows the hour in the demo above. Dawn and dusk are the game's values, the rest are stand-ins.</figcaption></figure>
+<pre>// simplified from SkyColorsAt in Scene.cpp
+{ 6.5f, {0.28f, 0.40f, 0.70f}, {0.98f, 0.62f, 0.38f}, 0}, // dawn: orange horizon
+{18.2f, {0.22f, 0.25f, 0.52f}, {0.98f, 0.48f, 0.28f}, 0}, // dusk
+// shader: three-band gradient
+vec3 skyMid = mix(u_Horizon, u_Zenith, 0.6);
+if (y > 0.3)      skyColor = mix(skyMid, u_Zenith, clamp((y - 0.3) / 0.7, 0.0, 1.0));
+else if (y > 0.0) skyColor = mix(u_Horizon, skyMid, y / 0.3);
+else              skyColor = mix(u_Horizon, u_Horizon * 0.9, clamp(-y * 2.0, 0.0, 1.0));</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m4"><div class="wrap">
+  <div>
+    <div class="when">Milestone 4, about 2:00</div>
+    <h2>A sun made of powers of one dot product</h2>
+    <p><code>dot(rayDir, sunDir)</code> is 1 looking straight at the sun and falls away around it. Raising it to a power tightens the falloff. Four powers stacked give a wide warm halo, a mid glow, an inner glow and a sharp disc. A fifth, low power (4) warms the whole side of the sky near the sun.</p>
+    <p>Everything sun related is multiplied by <code>sunVisible</code>, which fades as the sun drops below the horizon so no glow shines through the ground at night.</p>
+    <p class="note">Visual: build the sun one layer at a time with the graph on screen.</p>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="pows" style="height:230px" aria-label="Graph of cosine of the angle raised to 4, 16, 64, 256 and 2048"></canvas>
+      <figcaption>Higher powers fall off sooner. 2048 is under half a degree wide: the disc.</figcaption></figure>
+<pre>float sunDot = max(dot(rayDir, sunDir), 0.0);
+float sunVisible = smoothstep(-0.12, 0.05, sunDir.y);
+skyColor += (vec3(1.0, 0.8, 0.5)  * pow(sunDot, 16.0)   * 0.2 +  // halo
+             vec3(1.0, 0.9, 0.6)  * pow(sunDot, 64.0)   * 0.4 +  // mid glow
+             vec3(1.0, 0.95, 0.8) * pow(sunDot, 256.0)  * 0.8 +  // inner glow
+             vec3(1.0, 1.0, 0.95) * pow(sunDot, 2048.0) * 3.0)   // disc
+            * sunVisible;</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m5"><div class="wrap">
+  <div>
+    <div class="when">Milestone 5, about 1:30</div>
+    <h2>Horizon glow and painted god rays</h2>
+    <p><b>Horizon band.</b> <code>1 - |y|</code> is 1 at the horizon; a power of 12 turns it into a thin bright band. It turns warm on the sun's side and dims at night.</p>
+    <p><b>God rays.</b> Noise sampled by the angle around the vertical axis gives radial streaks, and <code>pow(sunDot, 8)</code> keeps them near the sun. Be honest on camera: these aren't volumetric light shafts, they're painted. Toggle both in the demo at dusk.</p>
+  </div>
+  <div class="side">
+<pre>float horizonGlow = pow(1.0 - abs(y), 12.0);
+vec3 horizonColor = mix(u_Horizon, vec3(1.0, 0.85, 0.6), sunDot * 0.5 * sunVisible);
+skyColor += horizonColor * horizonGlow * 0.2 * (1.0 - 0.7 * u_Night);
+
+float rayAngle = atan(rayDir.x, rayDir.z);
+float rayNoise = fbm(vec3(rayAngle * 8.0, y * 4.0 + time * 0.02, time * 0.01));
+float godRays  = pow(sunDot, 8.0) * rayNoise * 0.15 * smoothstep(0.0, 0.3, y);</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m6"><div class="wrap">
+  <div>
+    <div class="when">Milestone 6, about 2:30</div>
+    <h2>Clouds on a plane that isn't there</h2>
+    <ol>
+      <li>Value noise, then fbm: four octaves, each twice as fine and half as strong. Show them adding up.</li>
+      <li>Project the ray onto an imaginary flat cloud layer. Dividing by <code>y</code> stretches clouds toward the horizon, which gives perspective for free; the <code>+ 0.1</code> stops it blowing up at the horizon.</li>
+      <li>Two layers, high wispy cirrus and lower puffy cumulus, each cut by a coverage threshold with <code>smoothstep(threshold, 1.0, noise)</code>.</li>
+      <li>Clouds take the time of day: lit by the sun, tinted by the horizon colour at dawn and dusk, darkened at night.</li>
+    </ol>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="oct" style="height:170px" aria-label="Cloud noise with one to four octaves"></canvas>
+      <div class="ctrls"><label>Threshold <input type="range" id="octCov" min="30" max="85" value="55"><output id="octCovO">0.55</output></label></div>
+      <figcaption>The same noise with more octaves each time. Lower the threshold for overcast, raise it for a clear sky.</figcaption></figure>
+<pre>vec2 cloudUV = rayDir.xz / (rayDir.y + 0.1) * cloudHeight;
+float cumulusNoise = fbm(vec3(cloudUV * 0.3 + time * 0.005, 0.0));
+float cumulusMask  = smoothstep(cumulus, 1.0, cumulusNoise * 1.1);
+cloudColor = mix(cloudColor, cloudColor * u_Horizon * 1.4, 0.35)
+           * mix(1.0, 0.18, u_Night);</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m7"><div class="wrap">
+  <div>
+    <div class="when">Milestone 7, about 1:00</div>
+    <h2>Stars from a hash</h2>
+    <p>Cut the sky into tiny cells by direction, hash each cell, and light the rare ones: 0.9975 means one cell in 400 is a star. They fade near the horizon, where the air is thicker, and because they're tied to directions they never move as you walk. Set the demo to night and turn the stars on and off.</p>
+  </div>
+  <div class="side">
+<pre>vec3 cell  = floor(rayDir * 260.0);
+float star = step(0.9975, hash(dot(cell, vec3(1.0, 57.0, 113.0))));
+skyColor  += vec3(0.9, 0.92, 1.0) * star * u_Night * smoothstep(0.05, 0.3, y);</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m8"><div class="wrap">
+  <div>
+    <div class="when">Milestone 8, about 3:00</div>
+    <h2>Make the world agree with the sky</h2>
+    <p>This is what separates a nice sky from a day and night cycle.</p>
+    <ul>
+      <li><b>Fog is the horizon colour.</b> Distant fields fade into exactly the sky behind them at every hour. Tick "Fog stuck at day blue" at dusk to see how wrong it looks otherwise.</li>
+      <li><b>Hemisphere ambient.</b> Shadows aren't black: up-facing surfaces get the sky colour, down-facing ones get light bounced from the ground. Both change with the hour.</li>
+      <li><b>Smooth transitions.</b> <code>Scene.cpp</code> blends day and night lighting with <code>t * t * (3 - 2t)</code>, so dawn and dusk never snap.</li>
+      <li><b>The sun direction drives the shadows</b> (the shadow mapping video) and <b>the sky colours reach the pond</b> (the Fresnel video).</li>
+    </ul>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="fog" style="height:200px" aria-label="Fog amount by distance: none until 35 metres, then rising smoothly to full"></canvas>
+      <figcaption>No fog for the first 35 m, so the farm stays crisp, then an exp² curve into the horizon colour.</figcaption></figure>
+<pre>vec3 ApplyFog(vec3 color, vec3 worldPos) {
+    float d = max(length(worldPos - viewPos) - 35.0, 0.0) * fogDensity;
+    return mix(color, fogColor, 1.0 - exp(-d * d));   // fogColor = horizon
+}
+vec3 HemisphereAmbient(vec3 normal) {
+    return mix(groundAmbient, ambientColor, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0));
+}</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m9"><div class="wrap">
+  <div>
+    <div class="when">Milestone 9, about 2:30</div>
+    <h2>Night: lanterns that pool warm light</h2>
+    <ol>
+      <li><b>Choose the lights.</b> At night <code>Renderer.cpp</code> takes the lanterns nearest the camera, up to the shader's 16, and uploads position, radius and colour.</li>
+      <li><b>A soft pool.</b> The falloff reaches exactly zero at the radius, so there's no visible cut-off, and it wraps a little around surfaces.</li>
+      <li><b>Glowing glass.</b> In <code>model.shader</code> only the pale parts of a lantern glow, and only at night.</li>
+    </ol>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="lamp" style="height:200px" aria-label="The windowed lantern falloff reaches zero at the radius while inverse square never does"></canvas>
+      <figcaption>Inverse square is physical but never reaches zero, so a light limited to a radius would end in a hard ring. The windowed curve ends smoothly.</figcaption></figure>
+<pre>float x = dist / radius;
+float falloff = (1.0 - x * x) * (1.0 - x * x);
+float facing  = max(dot(normal, d / max(dist, 0.001)) * 0.7 + 0.3, 0.0);
+sum += pointLightColor[i].rgb * falloff * facing;
+// model.shader: lantern glass
+float pale = smoothstep(0.55, 0.85, dot(baseColor, vec3(0.3, 0.5, 0.2)));
+result += glow * nightGlow * (baseColor * 0.15 + vec3(1.0, 0.72, 0.42) * 0.9 * pale);</pre>
+  </div>
+</div></section>
+
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap">
+    <li>One clock, a few values, every shader reads them.</li>
+    <li>A ray per pixel: gradient, sun glows, horizon band, god rays, clouds, stars.</li>
+    <li>Fog is the horizon colour; ambient is sky above and ground below.</li>
+    <li>Smooth blends at dawn and dusk.</li>
+    <li>Nearest 16 lanterns with a windowed falloff.</li>
+  </ol>
+  <p style="margin-top:16px">Tease: "The pond reflects this sky. Next, why water is a mirror from the side and clear from above."</p>
+</div></section>
+
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and debug toggles to add</h2>
+  <ul class="check">
+    <li>Debug time scale for the timelapse, from a camera that sees sky, pond and a lantern.</li>
+    <li>Debug mode that outputs <code>rayDir</code> as colour.</li>
+    <li>Layer toggles in the game's sky shader, matching the ones on this page.</li>
+    <li>Live sliders for the <code>cirrus</code> and <code>cumulus</code> thresholds.</li>
+    <li>The real keyframe table from <code>SkyColorsAt</code> as colour swatches.</li>
+    <li>Split screen at sunset: fog following the horizon against fog fixed to blue.</li>
+  </ul>
+</div></section>
+<footer class="band"><div class="wrap"><a href="shadows.html">Previous: Stable shadows</a>. Next: <a href="water.html">Fresnel water</a></div></footer>
+<script src="js/site.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

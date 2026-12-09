@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallax occlusion mapping</title>
+<meta name="claude:search" content="Illustrated video plan explaining parallax occlusion mapping. A live WebGL demo shows a brick wall at an adjustable angle with flat shading, normal mapping, simple parallax offset, steep parallax and full parallax occlusion mapping with self shadows, plus sliders for height and layer count. Milestones cover the illusion, offset mapping, ray marching layers, refinement, self-shadowing and limits.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-surfaces">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces" aria-current=page>Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Parallax occlusion mapping: deep bricks on a flat wall</h1><p>Normal maps change lighting but the surface still looks flat from a low angle. Parallax occlusion mapping marches the view ray through a height map inside the pixel shader, so bricks hide the mortar behind them and the wall gains real depth.</p></div>
+      <div class="facts">
+        <div><b>Length</b>13 to 16 minutes, 6 milestones</div>
+        <div><b>Audience</b>Knows normal mapping and tangent space</div>
+        <div><b>Builds on</b>Normal maps, tangent space, height maps</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Illusion</a><a href="#m2">2 Offset</a><a href="#m3">3 Marching</a><a href="#m4">4 Refine</a><a href="#m5">5 Self shadows</a><a href="#m6">6 Limits</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(300px,42vw,520px)"><canvas id="pom" aria-label="A brick surface seen at an angle, rendered with the chosen technique"></canvas></div>
+<div class="ctrls">
+<label><input type="radio" name="pomM" value="0"> Flat</label><label><input type="radio" name="pomM" value="1"> Normal map</label><label><input type="radio" name="pomM" value="2"> Parallax offset</label><label><input type="radio" name="pomM" value="3"> Steep parallax</label><label><input type="radio" name="pomM" value="4" checked> Occlusion mapping</label>
+</div><div class="ctrls">
+<label>View angle <input type="range" id="pomA" min="12" max="85" value="32"><output id="pomAO">32°</output></label>
+<label>Depth <input type="range" id="pomH" min="0" max="100" value="45"><output id="pomHO">0.045</output></label>
+<label>Layers <input type="range" id="pomN" min="4" max="64" value="24"><output id="pomNO">24</output></label>
+<label><input type="checkbox" id="pomS" checked> Self shadows</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. A wall at a shallow angle. Normal mapping: flat paint. Occlusion mapping: bricks stand out, mortar sinks, bricks hide each other. Say: "This wall is two triangles."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="parallax-occlusion" data-files="js/parallax-occlusion.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>Where it runs</h2><p>Entirely in the pixel shader. The only inputs beyond a normal-mapped material are a height map and the view direction in tangent space.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 960 240" role="img" aria-label="Parallax occlusion mapping runs in the pixel shader: march the tangent-space view ray through the height map, refine the hit, then sample every texture at the shifted UV"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="30" width="170" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="55.0" text-anchor="middle" font-weight="600">Vertex shader</text><text x="105.0" y="73.0" text-anchor="middle" opacity=".75">TBN, view dir</text><rect x="20" y="150" width="170" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="105.0" y="175.0" text-anchor="middle" font-weight="600">Height map</text><text x="105.0" y="193.0" text-anchor="middle" opacity=".75">one channel</text><rect x="250" y="80" width="220" height="80" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="360.0" y="106.0" text-anchor="middle" font-weight="600">March the ray</text><text x="360.0" y="124.0" text-anchor="middle" opacity=".75">N layers in tangent space,</text><text x="360.0" y="142.0" text-anchor="middle" opacity=".75">stop below the height</text><rect x="530" y="80" width="170" height="80" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="615.0" y="106.0" text-anchor="middle" font-weight="600">Refine</text><text x="615.0" y="124.0" text-anchor="middle" opacity=".75">interpolate the</text><text x="615.0" y="142.0" text-anchor="middle" opacity=".75">last two layers</text><rect x="760" y="30" width="180" height="60" rx="8" fill="var(--acc)"/><text x="850.0" y="55.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Shifted UV</text><text x="850.0" y="73.0" text-anchor="middle" opacity=".75" fill="var(--accink)">albedo, normal, ...</text><rect x="760" y="150" width="180" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="850.0" y="175.0" text-anchor="middle" font-weight="600">Shadow march</text><text x="850.0" y="193.0" text-anchor="middle" opacity=".75">toward the light</text><path d="M190 60H220V105H248" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M190 180H220V135H248" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M470 120H528" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M700 110H730V60H758" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M700 130H730V180H758" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Every other texture of the material is read at the shifted UV, so they all line up with the fake depth.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 1:30</div><h2>What normal maps can not do</h2><p>A normal map changes how light hits each pixel, but each pixel still shows the texture at its own place on the flat surface. From a low angle the eye expects bricks to cover the mortar behind them and the near edge of each brick to be visible. Show the demo in "Normal map" mode at 15 degrees.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:00</div><h2>Parallax offset: shift the UV once</h2><p>The simplest fix (Kaneko 2001, Welsh 2004): read the height at the pixel and shift the UV along the view direction by that height. Cheap, one extra sample, and it works at steep angles. At shallow angles it falls apart because one height read can not know what is in front.</p></div>
+  <div class="side"><pre>vec3 V = normalize(viewDirTangent);         // z out of the surface
+float h = texture(heightMap, uv).r;
+vec2 uvP = uv - V.xy / V.z * (h * heightScale);  // Welsh adds an offset limit</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 3:00</div><h2>Steep parallax: march in layers</h2><p>Treat the height map as a volume and step the view ray into it in N equal depth layers. At each step compare the ray's depth with the depth stored in the map. The first step where the ray is below the surface is the hit.</p><p>Drop the layer count in the demo to 4 in "Steep parallax" mode: you see the stair steps of the layers.</p></div>
+  <div class="side"><pre>float layer = 1.0 / N, rayDepth = 0.0;
+vec2 delta = V.xy / V.z * heightScale / N;
+float mapDepth = 1.0 - texture(heightMap, uv).r;
+while (rayDepth &lt; mapDepth) {
+    uv -= delta; rayDepth += layer;
+    mapDepth = 1.0 - texture(heightMap, uv).r;
+}</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 2:00</div><h2>Occlusion mapping: interpolate the hit</h2><p>Parallax occlusion mapping (Tatarchuk 2006) removes the steps with one more line: the true crossing is between the last two layers, so interpolate between them using how far each one was from the surface. Use more layers at grazing angles and fewer head-on, where the shift is small.</p></div>
+  <div class="side"><pre>vec2 prevUV = uv + delta;
+float after  = mapDepth - rayDepth;
+float before = (1.0 - texture(heightMap, prevUV).r) - (rayDepth - layer);
+float t = after / (after - before);
+uv = mix(uv, prevUV, t);
+// adaptive count
+float n = mix(maxLayers, minLayers, abs(V.z));</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 2:00</div><h2>Self shadows from the same height map</h2><p>From the found point, march again toward the light. If the ray goes under the height map anywhere before leaving the top, the point is in shadow. A soft version keeps the largest "how far under" along the way. Toggle self shadows in the demo and move the angle.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 1:30</div><h2>Limits</h2><ul><li>Silhouettes stay flat: the edge of the polygon is still a straight line. That is the giveaway; use real geometry or tessellation for edges.</li><li>Cost grows with layers; at 32 layers it is 32 texture reads per pixel.</li><li>Depth only goes into the surface; nothing can stick out above it.</li><li>The depth buffer still sees a flat wall, so things placed against it do not intersect the bricks.</li></ul></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Normal maps light a flat surface; they do not move what you see.</li><li>Offset mapping shifts the UV by one height read.</li><li>Steep parallax marches N layers until the ray is under the height.</li><li>Occlusion mapping interpolates the last two layers.</li><li>March toward the light for self shadows; silhouettes stay flat.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>A brick wall at a low angle with each technique.</li><li>The layers made visible with 4 layers.</li><li>The flat silhouette at the edge of a wall.</li><li>This page's demo for each mode.</li></ul>
+  <h3>Further reading</h3><ul><li>Tatarchuk, Practical Parallax Occlusion Mapping (ShaderX5, 2006).</li><li>Welsh, Parallax Mapping with Offset Limiting (2004).</li><li>McGuire, McGuire, Steep Parallax Mapping (I3D 2005 poster).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="triplanar-mapping.html">Previous: Triplanar mapping</a><a href="subsurface-scattering.html">Next: Subsurface scattering</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/parallax-occlusion.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

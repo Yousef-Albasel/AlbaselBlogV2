@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bindless and GPU-driven culling</title>
+<meta name="claude:search" content="Illustrated video plan explaining GPU-driven rendering, bindless resources and GPU culling. A live top-down demo shows a camera in a town of instances with frustum culling and hierarchical depth (Hi-Z) occlusion culling, the 1D depth buffer and its max mip pyramid, and counts of instances surviving each stage. Milestones cover draw call cost, bindless resources, frustum culling in compute, the Hi-Z pyramid, two-pass occlusion culling and indirect draws with stream compaction.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-tricks">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting">Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks" aria-current=page>Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>GPU-driven rendering: one draw call for a whole city</h1><p>Classic engines loop over objects on the CPU and issue a draw call for each. GPU-driven engines upload everything once, and every frame a compute shader tests every instance against the view and the depth of what is already in front, then writes the survivors into an indirect draw. Bindless resources make one draw able to use any texture.</p></div>
+      <div class="facts">
+        <div><b>Length</b>15 to 18 minutes, 6 milestones</div>
+        <div><b>Audience</b>Knows draw calls and instancing</div>
+        <div><b>Builds on</b>Instancing, the depth buffer, a compute shader</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Draw calls</a><a href="#m2">2 Bindless</a><a href="#m3">3 Frustum</a><a href="#m4">4 Hi-Z</a><a href="#m5">5 Two passes</a><a href="#m6">6 Indirect</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(320px,42vw,540px)"><canvas id="gd" aria-label="Top-down view of a camera in a town; instances coloured by whether they are drawn, frustum culled or occluded, with the depth pyramid below"></canvas></div>
+<div class="ctrls">
+<label>Camera turn <input type="range" id="gdA" min="-180" max="180" value="20"><output id="gdAO">20°</output></label>
+<label>Instances <input type="range" id="gdN" min="50" max="1200" step="50" value="500"><output id="gdNO">500</output></label>
+<label><input type="checkbox" id="gdF" checked> Frustum culling</label>
+<label><input type="checkbox" id="gdO" checked> Hi-Z occlusion</label>
+<label><input type="checkbox" id="gdR" checked> Spin</label>
+</div>
+<div class="stats"><div><b id="gdAll">0</b>instances</div><div><b id="gdFr">0</b>after frustum</div><div><b id="gdOc">0</b>after occlusion</div><div><b>1</b>draw call</div></div>
+<p class="cap">Hook, 0:00 to 1:00. A camera turns in a town of a thousand objects. Grey ones are outside the view, red ones are hidden behind buildings, and only the teal ones are drawn, all with one draw call. Say: "The CPU does not know what is on screen any more. The GPU works it out, every frame."</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="gpu-driven-culling" data-files="js/gpu-driven-culling.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>A GPU-driven frame</h2><p>Instance data lives on the GPU. Compute passes cull and compact; the draw reads its own arguments from a buffer the GPU just wrote.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 1000 290" role="img" aria-label="GPU-driven frame: an instance buffer and last frame&#x27;s depth pyramid feed a culling compute pass; survivors are compacted and drawn with one indirect draw call that uses bindless textures"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="20" width="200" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="120.0" y="41.0" text-anchor="middle" font-weight="600">Instance buffer</text><text x="120.0" y="59.0" text-anchor="middle" opacity=".75">transform, bounds,</text><text x="120.0" y="77.0" text-anchor="middle" opacity=".75">mesh + material id</text><rect x="20" y="190" width="200" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="120.0" y="220.0" text-anchor="middle" font-weight="600">Last frame&#x27;s depth</text><text x="120.0" y="238.0" text-anchor="middle" opacity=".75">Hi-Z pyramid</text><rect x="290" y="105" width="200" height="80" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="390.0" y="131.0" text-anchor="middle" font-weight="600">Cull compute</text><text x="390.0" y="149.0" text-anchor="middle" opacity=".75">frustum, then Hi-Z</text><text x="390.0" y="167.0" text-anchor="middle" opacity=".75">one thread per instance</text><rect x="560" y="105" width="190" height="80" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="655.0" y="131.0" text-anchor="middle" font-weight="600">Compact</text><text x="655.0" y="149.0" text-anchor="middle" opacity=".75">append survivors,</text><text x="655.0" y="167.0" text-anchor="middle" opacity=".75">count = draw args</text><rect x="810" y="20" width="170" height="70" rx="8" fill="var(--acc)"/><text x="895.0" y="50.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Indirect draw</text><text x="895.0" y="68.0" text-anchor="middle" opacity=".75" fill="var(--accink)">one call</text><rect x="810" y="190" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="895.0" y="211.0" text-anchor="middle" font-weight="600">Bindless</text><text x="895.0" y="229.0" text-anchor="middle" opacity=".75">texture index</text><text x="895.0" y="247.0" text-anchor="middle" opacity=".75">per material</text><path d="M220 55H255V130H288" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M220 225H255V160H288" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M490 145H558" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M750 130H780V55H808" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M895 190V92" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>Two-pass occlusion culling then redraws the depth pyramid and tests the rejected instances again, to catch newly visible objects.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 2:00</div><h2>Why draw calls became the bottleneck</h2><p>Every draw call means CPU work: bind a shader, textures and buffers, validate state, write commands. A few thousand per frame is fine; a city with a hundred thousand objects is not. Instancing helps only when objects share mesh and material, and the CPU still has to decide what is visible.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 2:30</div><h2>Bindless: any texture from any draw</h2><p>Binding textures per draw forces a draw per material. With bindless resources (descriptor indexing in Vulkan, DirectX 12 resource heaps), all textures sit in one big array and a material is just an index. Different objects can share one draw call and still look different.</p></div>
+  <div class="side"><pre>// GLSL with descriptor indexing
+layout(set = 0, binding = 0) uniform texture2D textures[];
+layout(set = 0, binding = 1) uniform sampler   linearSampler;
+
+vec4 albedo = texture(sampler2D(textures[nonuniformEXT(mat.albedoIdx)], linearSampler), uv);</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 2:30</div><h2>Frustum culling in a compute shader</h2><p>One thread per instance tests its bounding sphere against the six planes of the view frustum. Ten thousand instances is ten thousand threads: a fraction of a millisecond. In the demo, grey instances fail this test.</p></div>
+  <div class="side"><pre>bool InFrustum(vec4 sphere) {             // xyz centre, w radius, view space
+    for (int i = 0; i &lt; 6; ++i)
+        if (dot(planes[i].xyz, sphere.xyz) + planes[i].w &lt; -sphere.w) return false;
+    return true;
+}</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 3:00</div><h2>Occlusion with a depth pyramid</h2><p>Objects behind a big building are inside the frustum but invisible. Build a <b>Hi-Z pyramid</b>: mip levels of the depth buffer where each texel keeps the <i>farthest</i> depth of the four below it. To test an object, project its bounds, pick the mip level where the bounds cover about 2 by 2 texels, and compare its nearest depth to the farthest depth there. If it is farther than everything stored, it is hidden.</p><p>The demo is top-down, so its depth buffer is one row: the strip under the map, with its mip levels stacked below. Red instances failed this test.</p></div>
+  <div class="side"><pre>// screen-space rectangle and nearest depth of the instance
+vec4 r = ProjectSphere(sphere);           // minX, minY, maxX, maxY in pixels
+float w = max(r.z - r.x, r.w - r.y);
+float lod = ceil(log2(w * 0.5));
+float zFar = max(max(textureLod(hiz, uv00, lod).r, textureLod(hiz, uv10, lod).r),
+                 max(textureLod(hiz, uv01, lod).r, textureLod(hiz, uv11, lod).r));
+bool occluded = nearestDepth(sphere) &gt; zFar;</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 2:30</div><h2>Which depth to test against</h2><p>The depth buffer is not ready before you draw. Common answer, two-pass culling: test against last frame's pyramid and draw the survivors; build a new pyramid from that; then test only the instances rejected in pass 1 against the new pyramid and draw any that are now visible. Nothing that is visible gets missed, even when the camera moves.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 2:30</div><h2>Compaction and indirect draws</h2><p>Survivors are appended to an output buffer with an atomic counter, and the counter becomes the instance count in a draw-arguments buffer. <code>DrawIndexedIndirect</code> (or <code>MultiDrawIndirect</code> with one entry per mesh) reads those arguments on the GPU, so the CPU never learns what was culled.</p></div>
+  <div class="side"><pre>// cull.comp, one thread per instance
+if (InFrustum(s) &amp;&amp; !Occluded(s)) {
+    uint slot = atomicAdd(drawArgs.instanceCount, 1u);
+    visibleInstances[slot] = gl_GlobalInvocationID.x;
+}
+// CPU, once per frame
+vkCmdDrawIndexedIndirect(cmd, drawArgsBuffer, 0, 1, sizeof(VkDrawIndexedIndirectCommand));</pre></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Draw calls cost CPU time; visibility needs to be known up front.</li><li>Bindless lets one draw use any material.</li><li>A compute pass tests every instance against the frustum.</li><li>A max-depth pyramid tests occlusion in a few texture reads.</li><li>Two passes avoid missing newly visible objects.</li><li>Survivors are compacted into an indirect draw.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>A RenderDoc capture showing thousands of draw calls, then one indirect call.</li><li>A frozen culling camera flown around in a debug view.</li><li>This page's demo turning.</li></ul>
+  <h3>Further reading</h3><ul><li>Wihlidal, Optimizing the Graphics Pipeline with Compute (GDC 2016).</li><li>Haar, Aaltonen, GPU-Driven Rendering Pipelines (SIGGRAPH 2015, Assassin's Creed Unity).</li><li>Kapoulkine, niagara renderer streams (two-pass occlusion culling).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="order-independent-transparency.html">Previous: Order-independent transparency</a><a href="blue-noise.html">Next: Dithering and blue noise</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/gpu-driven-culling.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

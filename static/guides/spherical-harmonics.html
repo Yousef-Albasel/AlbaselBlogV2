@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spherical harmonics</title>
+<meta name="claude:search" content="Illustrated video plan explaining spherical harmonics for diffuse ambient lighting. A live demo projects an environment with a sky, ground, sun and coloured wall into nine coefficients per colour and lights a sphere with them next to a brute-force reference. Milestones cover the basis functions, projection, the cosine convolution, evaluation in a shader and ringing.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-lighting">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#game">Hearth renderer</a><a href="index.html#lighting" aria-current=page>Lighting and shadows</a><a href="index.html#surfaces">Surfaces and materials</a><a href="index.html#atmos">Atmosphere and nature</a><a href="index.html#tricks">Rendering tricks</a><a href="index.html#retro">Retro and stylized</a></nav>
+    <div class="hero">
+      <div><h1>Spherical harmonics: a whole sky of light in nine numbers</h1><p>Diffuse lighting from an environment is very smooth, so it can be described with a few low-frequency patterns on a sphere. Nine of them, the first three bands of spherical harmonics, capture it to within a few percent.</p></div>
+      <div class="facts">
+        <div><b>Length</b>15 to 18 minutes, 6 milestones</div>
+        <div><b>Audience</b>Comfortable with dot products and normals; no calculus needed on screen</div>
+        <div><b>Builds on</b>Diffuse lighting, environment maps, a little Fourier intuition</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Observation</a><a href="#m2">2 Basis</a><a href="#m3">3 Projection</a><a href="#m4">4 Convolution</a><a href="#m5">5 Shader</a><a href="#m6">6 Ringing</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+<section class="band stage" id="hook"><div class="wrap">
+<div class="demo" style="height:clamp(320px,40vw,500px)"><canvas id="sh" aria-label="Environment strip, a sphere lit by spherical harmonics and a sphere lit by brute force, side by side"></canvas></div>
+<div class="ctrls">
+<label>Bands <input type="range" id="shB" min="0" max="2" value="2"><output id="shBO">L0 to L2, 9 numbers</output></label>
+<label>Sun height <input type="range" id="shE" min="-10" max="80" value="35"><output id="shEO">35°</output></label>
+<label>Sun strength <input type="range" id="shI" min="0" max="100" value="45"><output id="shIO">45</output></label>
+<label><input type="checkbox" id="shW" checked> Red wall to the right</label>
+</div>
+<p class="cap">Hook, 0:00 to 1:00. Left, the environment as a panorama. Middle, a sphere lit only by nine colours. Right, the same sphere lit by adding up every direction of the environment. Say: "The middle one uses 27 floats. The right one used thousands of samples per pixel. Can you tell them apart?"</p>
+</div></section>
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demo above runs: the page markup, the demo script, any shader it compiles, and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="spherical-harmonics" data-files="js/spherical-harmonics.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system"><div class="wrap">
+  <h2>Where spherical harmonics live in an engine</h2><p>Projection happens offline or once per probe update. Shading costs nine multiply-adds per colour channel.</p>
+  <div class="scroll"><figure style="min-width:820px"><svg viewBox="0 0 980 280" role="img" aria-label="Spherical harmonic lighting: project an environment into basis coefficients, multiply by the cosine lobe per band, store nine coefficients per channel and evaluate them per pixel"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Inter,sans-serif" font-size="13" fill="currentColor"><rect x="20" y="40" width="180" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="110.0" y="61.0" text-anchor="middle" font-weight="600">Environment</text><text x="110.0" y="79.0" text-anchor="middle" opacity=".75">cubemap, sky,</text><text x="110.0" y="97.0" text-anchor="middle" opacity=".75">or probe capture</text><rect x="260" y="40" width="200" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="360.0" y="61.0" text-anchor="middle" font-weight="600">Project</text><text x="360.0" y="79.0" text-anchor="middle" opacity=".75">sum L(ω) Y_i(ω) dω</text><text x="360.0" y="97.0" text-anchor="middle" opacity=".75">over all texels</text><rect x="520" y="40" width="180" height="70" rx="8" fill="none" stroke="var(--acc)" stroke-width="2.2"/><text x="610.0" y="61.0" text-anchor="middle" font-weight="600">Convolve</text><text x="610.0" y="79.0" text-anchor="middle" opacity=".75">× π, 2π/3, π/4</text><text x="610.0" y="97.0" text-anchor="middle" opacity=".75">per band</text><rect x="760" y="40" width="200" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 5"/><text x="860.0" y="61.0" text-anchor="middle" font-weight="600">9 coefficients</text><text x="860.0" y="79.0" text-anchor="middle" opacity=".75">per colour channel,</text><text x="860.0" y="97.0" text-anchor="middle" opacity=".75">27 floats</text><rect x="760" y="180" width="200" height="70" rx="8" fill="var(--acc)"/><text x="860.0" y="201.0" text-anchor="middle" font-weight="600" fill="var(--accink)">Shader</text><text x="860.0" y="219.0" text-anchor="middle" opacity=".75" fill="var(--accink)">E(n) = Σ c_i Y_i(n)</text><text x="860.0" y="237.0" text-anchor="middle" opacity=".75" fill="var(--accink)">9 multiply-adds</text><rect x="480" y="180" width="220" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="590.0" y="201.0" text-anchor="middle" font-weight="600">Uses</text><text x="590.0" y="219.0" text-anchor="middle" opacity=".75">probes, skylight, characters</text><text x="590.0" y="237.0" text-anchor="middle" opacity=".75">in a level, lightmaps</text><path d="M200 75H258" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M460 75H518" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M700 75H758" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M860 110V178" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/><path d="M760 215H702" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/></g></svg><figcaption>The expensive part, projection, happens once. The per-pixel part is a short dot product.</figcaption></figure></div>
+</div></section>
+<section class="band ms" id="m1"><div class="wrap">
+  <div><div class="when">Milestone 1, about 2:00</div><h2>Diffuse light is blurry, so store it blurry</h2><p>The light a matte surface receives is the environment averaged over a hemisphere, weighted by the cosine of the angle. That averaging wipes out all fine detail: a bright window and a sunset become broad soft gradients. Show an environment map next to its diffuse convolution.</p>
+<p>Anything that smooth can be described with a few smooth building blocks, like a sound made of a few low notes. On a sphere those building blocks are the spherical harmonics.</p></div>
+  <div class="side"></div>
+</div></section><section class="band ms" id="m2"><div class="wrap">
+  <div><div class="when">Milestone 2, about 3:00</div><h2>The basis functions, band by band</h2><p>Band 0 is one constant. Band 1 is three linear functions of the direction: x, y and z. Band 2 is five quadratics. That is 1 + 3 + 5 = 9 functions. Show each as a sphere coloured positive and negative.</p>
+<ul><li>L0 is the average light from everywhere.</li><li>L1 says which direction is brighter, like a dipole.</li><li>L2 captures things like "bright above and below, darker at the sides".</li></ul>
+<p>Use the bands slider in the demo: L0 alone is flat, L1 adds the main direction, L2 adds the shape.</p></div>
+  <div class="side"><figure class="fig"><canvas id="shBasis" style="height:230px" aria-label="The nine spherical harmonic basis functions drawn on spheres, positive in one colour and negative in another"></canvas><figcaption>The nine functions. Warm is positive, cool is negative. Rows are bands 0, 1 and 2.</figcaption></figure><pre>float Y[9];
+Y[0] = 0.282095;
+Y[1] = 0.488603 * n.y;  Y[2] = 0.488603 * n.z;  Y[3] = 0.488603 * n.x;
+Y[4] = 1.092548 * n.x * n.y;  Y[5] = 1.092548 * n.y * n.z;
+Y[6] = 0.315392 * (3.0 * n.z * n.z - 1.0);
+Y[7] = 1.092548 * n.x * n.z;  Y[8] = 0.546274 * (n.x * n.x - n.y * n.y);</pre></div>
+</div></section><section class="band ms" id="m3"><div class="wrap">
+  <div><div class="when">Milestone 3, about 2:30</div><h2>Projecting an environment</h2><p>Each coefficient measures how much the environment looks like one basis function: multiply the light by the function and sum over all directions, weighting each cubemap texel by its solid angle.</p>
+<p>Do it on the CPU, in a compute shader with a reduction, or as Monte Carlo with random directions. A tiny bright sun is best added analytically, as the demo does, or you need very many samples to find it.</p></div>
+  <div class="side"><pre>vec3 c[9] = {};
+for (each texel with direction w, colour L, solid angle dw)
+    for (int i = 0; i &lt; 9; ++i)
+        c[i] += L * Y_i(w) * dw;</pre></div>
+</div></section><section class="band ms" id="m4"><div class="wrap">
+  <div><div class="when">Milestone 4, about 2:00</div><h2>The cosine lobe is a free multiply</h2><p>Turning incoming light into diffuse irradiance means convolving with the clamped cosine. In SH space that convolution is just a multiply per band (Ramamoorthi and Hanrahan, 2001): π for band 0, 2π/3 for band 1, π/4 for band 2. That is also why nine numbers are enough: the cosine lobe has almost nothing above band 2, under 1% of its energy.</p></div>
+  <div class="side"><pre>const float A0 = 3.141593, A1 = 2.094395, A2 = 0.785398;
+c[0] *= A0;
+c[1] *= A1; c[2] *= A1; c[3] *= A1;
+for (int i = 4; i &lt; 9; ++i) c[i] *= A2;</pre></div>
+</div></section><section class="band ms" id="m5"><div class="wrap">
+  <div><div class="when">Milestone 5, about 1:30</div><h2>Evaluating it in a shader</h2><p>Per pixel: evaluate the nine basis functions at the normal, multiply by the coefficients and add. Divide by π for a Lambertian surface's outgoing light. That is the whole ambient term, with no texture reads.</p></div>
+  <div class="side"><pre>vec3 Irradiance(vec3 n, vec3 c[9]) {
+    vec3 e = c[0] * 0.282095
+           + c[1] * 0.488603 * n.y + c[2] * 0.488603 * n.z + c[3] * 0.488603 * n.x
+           + c[4] * 1.092548 * n.x * n.y + c[5] * 1.092548 * n.y * n.z
+           + c[6] * 0.315392 * (3.0 * n.z * n.z - 1.0)
+           + c[7] * 1.092548 * n.x * n.z + c[8] * 0.546274 * (n.x * n.x - n.y * n.y);
+    return max(e, 0.0);
+}
+vec3 diffuse = albedo * Irradiance(N, shCoeffs) / 3.141593;</pre></div>
+</div></section><section class="band ms" id="m6"><div class="wrap">
+  <div><div class="when">Milestone 6, about 2:00</div><h2>Where it breaks: ringing and hard light</h2><p>A tiny, very bright light, like a sun, has lots of high-frequency energy. Cutting it off at band 2 causes <b>ringing</b>: negative light on the side facing away. Push the sun strength up in the demo and look at the dark side of the middle sphere.</p>
+<ul><li>Clamp the result at zero, as above.</li><li>Window the coefficients (multiply higher bands by a factor below 1), trading sharpness for less ringing.</li><li>Best: keep the sun as a separate directional light and put only the soft sky and bounce into SH.</li></ul>
+<p>Close with where SH shows up: light probes (next video), Unity's light probes, Half-Life 2's ambient cube cousin, precomputed radiance transfer.</p></div>
+  <div class="side"></div>
+</div></section>
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap"><li>Diffuse light is low frequency, so a few smooth basis functions describe it.</li><li>Nine functions: bands 0, 1 and 2.</li><li>Project by summing light × basis function × solid angle.</li><li>Convolve with the cosine by scaling each band.</li><li>Evaluate with nine multiply-adds; keep the sun out to avoid ringing.</li></ol>
+  
+</div></section>
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and sources</h2>
+  <ul class="check"><li>Each basis function on a rotating sphere.</li><li>An HDR environment and its SH reconstruction side by side.</li><li>This page's demo stepping bands 0, 1, 2.</li><li>Ringing on the shadow side with a strong sun.</li></ul>
+  <h3>Further reading</h3><ul><li>Ramamoorthi, Hanrahan, An Efficient Representation for Irradiance Environment Maps (SIGGRAPH 2001).</li><li>Sloan, Stupid Spherical Harmonics Tricks (GDC 2008).</li><li>Green, Spherical Harmonic Lighting: The Gritty Details (2003).</li></ul>
+</div></section>
+<footer class="band"><div class="wrap"><div class="pn"><a href="clustered-lighting.html">Previous: Clustered and tiled lighting</a><a href="gi-probes.html">Next: Screen-space GI and light probes</a></div></div></footer>
+<script src="js/site.js"></script>
+<script src="js/spherical-harmonics.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>

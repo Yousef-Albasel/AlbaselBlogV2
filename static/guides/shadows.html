@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stable shadow mapping</title>
+<meta name="claude:search" content="Illustrated plan for a video on stable shadow mapping in a farming game's OpenGL renderer. Live demos show shadow edges crawling when the light box moves smoothly and holding still when it snaps to whole texels, plus shadow acne and bias, hardware PCF filtering and wind-swayed shadows. Milestones, talking points and GLSL and C++ snippets.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="p-shadow">
+<header class="top band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Pages"><a href="index.html">Overview</a><a href="shadows.html" aria-current="page">Stable shadows</a><a href="sky.html">Day and night</a><a href="water.html">Fresnel water</a><a href="index.html#library">Topics library</a></nav>
+    <div class="hero">
+      <div>
+        <h1>Why your shadows shimmer, and the two lines that fix it</h1>
+        <p>A shadow map that follows the camera resamples every edge each frame. Moving it only in whole texels, measured in the sun's own space, makes the edges hold perfectly still.</p>
+      </div>
+      <div class="facts">
+        <div><b>Length</b>14 to 18 minutes, 8 milestones</div>
+        <div><b>Audience</b>Has done a basic shadow map tutorial and seen the artifacts</div>
+        <div><b>Files</b><code>render/ShadowMap.cpp</code> <code>Renderer.cpp</code> <code>depth.shader</code> and <code>SunShadow()</code> in every lit shader</div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="secnav" aria-label="Sections"><div class="scroll"><a href="#hook">Hook</a><a href="#source">Source</a><a href="#system">System</a><a href="#m1">1 Recap</a><a href="#m2">2 Ortho box</a><a href="#m3">3 Placement</a><a href="#m4">4 Shimmer</a><a href="#m5">5 Acne and bias</a><a href="#m6">6 PCF</a><a href="#m7">7 Edge fade</a><a href="#m8">8 Polish</a><a href="#recap">Recap</a><a href="#shots">Shot list</a></div></nav>
+
+<section class="band stage" id="hook">
+  <div class="wrap">
+    <div class="demo" style="height:clamp(300px,42vw,540px)"><canvas id="shimmer" aria-label="Two views of the same tree shadow rasterised into a shadow map while the camera moves: smooth box on the left, snapped box on the right"></canvas></div>
+    <div class="ctrls">
+      <button type="button" id="shPlay">Pause</button>
+      <label>Texel size <input type="range" id="shTexel" min="8" max="36" value="18"><output id="shTexelO">18 px</output></label>
+      <label>Camera speed <input type="range" id="shSpeed" min="2" max="60" value="14"><output id="shSpeedO">14 px/s</output></label>
+      <label><input type="checkbox" id="shTrue" checked> True outline</label>
+    </div>
+    <p class="cap">Hook, 0:00 to 1:00. Both panels show the same tree shadow and the same camera. Left: the shadow box follows the camera smoothly, so the grid slides under the shape and the edge cells flicker. Right: the box moves in whole texels, so the blocky edge is the same picture every frame, just carried along. Say: "Every shadow tutorial gets you to the left side. Almost none get you to the right. The fix is two lines, but you need to know why it works."</p>
+  </div>
+</section>
+
+<section class="band src-band" id="source"><div class="wrap">
+<h2>Full source of the hook demo</h2>
+<p>Everything the demos on this page run: the page markup, the demo script and the small shared helper file. Pick a file on the left or a tab on top; copy or download it from the bar.</p>
+<div class="ide" data-title="shadows" data-files="js/shadows.js,js/site.js"></div>
+</div></section>
+<section class="band sys" id="system">
+  <div class="wrap">
+    <h2>Where the shadow map lives in a frame</h2>
+    <div class="scroll"><figure style="min-width:860px">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="Shadow system: sun direction and camera feed ShadowMap::Fit, which gives the lightSpace matrix to the depth pass; the depth pass writes a depth texture that SunShadow samples in every lit shader.">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+          <g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="20" y="40" width="150" height="56" rx="8"/><rect x="20" y="170" width="150" height="56" rx="8"/></g>
+          <text x="95" y="65" text-anchor="middle" font-weight="600">Sun direction</text><text x="95" y="83" text-anchor="middle" opacity=".7">from the game clock</text>
+          <text x="95" y="195" text-anchor="middle" font-weight="600">Camera</text><text x="95" y="213" text-anchor="middle" opacity=".7">position, forward</text>
+          <rect x="230" y="96" width="190" height="84" rx="8" fill="none" stroke="#1f45d6" stroke-width="2.2"/>
+          <text x="325" y="122" text-anchor="middle" font-weight="600">ShadowMap::Fit</text><text x="325" y="141" text-anchor="middle" opacity=".75">fixed-size ortho box,</text><text x="325" y="159" text-anchor="middle" opacity=".75">snapped to texels</text>
+          <rect x="490" y="30" width="200" height="96" rx="8" fill="none" stroke="#1f45d6" stroke-width="2.2"/>
+          <text x="590" y="56" text-anchor="middle" font-weight="600">Depth pass</text><text x="590" y="75" text-anchor="middle" opacity=".75">depth.shader, color writes off</text><text x="590" y="93" text-anchor="middle" opacity=".75">polygon offset 2, 4</text><text x="590" y="111" text-anchor="middle" opacity=".75">terrain, props, trees, villagers</text>
+          <rect x="490" y="170" width="200" height="66" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <text x="590" y="197" text-anchor="middle" font-weight="600">Shadow map texture</text><text x="590" y="216" text-anchor="middle" opacity=".75">sampler2DShadow, linear</text>
+          <rect x="760" y="96" width="220" height="110" rx="8" fill="none" stroke="#1f45d6" stroke-width="2.2"/>
+          <text x="870" y="122" text-anchor="middle" font-weight="600">SunShadow() in lit shaders</text><text x="870" y="142" text-anchor="middle" opacity=".75">normal offset, slope bias</text><text x="870" y="160" text-anchor="middle" opacity=".75">3x3 hardware PCF</text><text x="870" y="178" text-anchor="middle" opacity=".75">fade at the box edge</text><text x="870" y="196" text-anchor="middle" opacity=".75">grass: 1 tap</text>
+          <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#a2)"><path d="M170 68H200V120H228"/><path d="M170 198H200V156H228"/><path d="M420 110H488"/><path d="M590 126V168"/><path d="M690 203H725V170H758"/><path d="M420 156H440V270H870V208"/></g>
+          <text x="424" y="103" opacity=".8">lightSpace</text><text x="600" y="152" opacity=".8">writes</text><text x="694" y="224" opacity=".8">samples</text><text x="560" y="288" opacity=".8">the same lightSpace matrix, uploaded as a uniform</text>
+          <text x="95" y="270" text-anchor="middle" opacity=".7">windTime also feeds the</text><text x="95" y="287" text-anchor="middle" opacity=".7">depth pass (milestone 8)</text>
+        </g>
+      </svg>
+      <figcaption>The matrix that places the box is used twice: once to draw depth from the sun, once to look up that depth when shading. If those two disagree by even a texel, shadows break.</figcaption>
+    </figure></div>
+  </div>
+</section>
+
+<section class="band ms" id="m1"><div class="wrap">
+  <div>
+    <div class="when">Milestone 1, about 1:30</div>
+    <h2>Shadow mapping in 90 seconds</h2>
+    <p>Get everyone on the same page fast, without re-teaching the basics.</p>
+    <ol>
+      <li>Render the scene from the sun into a depth-only texture, the shadow map.</li>
+      <li>When shading a pixel, move it into the sun's view and compare its depth with what the sun saw there.</li>
+      <li>If it is deeper than the stored value, something is in front of it, so it is in shadow.</li>
+    </ol>
+    <p>Show the game's depth pass state. Colour writes are off, so the pass only fills the depth buffer, and polygon offset is already there (milestone 5 explains it).</p>
+    <p class="note">Visual: the shadow map texture as a grey image next to the game view.</p>
+  </div>
+  <div class="side">
+<pre>void ShadowMap::BeginDepthPass() const {
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    glViewport(0, 0, size, size);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
+    glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); // depth only
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(2.0f, 4.0f);
+}</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m2"><div class="wrap">
+  <div>
+    <div class="when">Milestone 2, about 1:30</div>
+    <h2>The sun is directional, so its camera is a box</h2>
+    <p>The sun is so far away that its rays are parallel. That calls for an orthographic projection: the shadow map covers a box in world space, not a frustum.</p>
+    <p>The box has a fixed width in world units and a fixed resolution in texels, so one texel always covers <code>2 * radius / size</code> world units. Say the real number for the game, for example "a 2048 map over 60 m is about 3 cm a texel".</p>
+    <p>Point out the guard on the up vector: when the sun is straight overhead, <code>lookAt</code> with up = (0, 1, 0) has no valid answer, so the game switches to (0, 0, 1).</p>
+  </div>
+  <div class="side">
+    <figure class="fig"><svg viewBox="0 0 460 250" role="img" aria-label="Parallel sun rays enter a tilted box that sits over the village ground">
+      <g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+        <path d="M0 205H460" stroke="currentColor" stroke-width="1.5"/>
+        <g stroke="#1f45d6" stroke-width="1.3" opacity=".75"><path d="M60 10L170 205"/><path d="M120 10L230 205"/><path d="M180 10L290 205"/><path d="M240 10L350 205"/></g>
+        <polygon points="70,20 270,20 360,180 160,180" transform="rotate(0)" fill="#1f45d6" fill-opacity=".1" stroke="#1f45d6" stroke-width="2" stroke-dasharray="6 4"/>
+        <rect x="190" y="170" width="16" height="35" fill="currentColor" opacity=".6"/><circle cx="198" cy="160" r="20" fill="#4f9a3d"/>
+        <path d="M206 205L250 205" stroke="#0a1d6b" stroke-width="6"/>
+        <text x="300" y="44">parallel rays</text><text x="20" y="232">ortho box, fixed size, tilted to the sun</text>
+      </g></svg>
+      <figcaption>Everything inside the box gets the same number of texels per metre, wherever it is.</figcaption></figure>
+<pre>const glm::vec3 up = std::abs(sun.y) > .99f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
+const glm::mat4 rotation = glm::lookAt(glm::vec3(0), -sun, up); // sun's view at the origin
+const glm::mat4 projection = glm::ortho(left, right, bottom, top, near, far);
+return projection * rotation;                                   // lightSpace</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m3"><div class="wrap">
+  <div>
+    <div class="when">Milestone 3, about 2:00</div>
+    <h2>Put the box mostly ahead of the camera</h2>
+    <p>A box over the whole world wastes resolution, so it follows the camera. The game centres it 0.6 of a radius ahead of the player, where shadows are actually seen. Nothing behind the camera is visible, so that space goes to what is in front.</p>
+    <ul>
+      <li>The forward vector is flattened onto the ground, so looking down doesn't pull the box under the terrain.</li>
+      <li>Looking straight down leaves no horizontal direction, so it falls back to (0, 0, -1).</li>
+    </ul>
+    <p>Turn the heading and the look-ahead in the drawing. The dashed wedge is roughly what the camera sees.</p>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="place" style="height:300px" aria-label="Top-down view of the camera, its view wedge and the shadow box placed ahead of it"></canvas>
+      <div class="ctrls"><label>Heading <input type="range" id="plH" min="0" max="360" value="300"><output id="plHO">300°</output></label><label>Look-ahead <input type="range" id="plA" min="0" max="100" value="60"><output id="plAO">0.6 r</output></label></div>
+      <figcaption>At 0.6 most of the box covers the view wedge. At 0 half of it is spent behind the player.</figcaption></figure>
+<pre>const float radius = distance * .5f;
+glm::vec3 forward(cameraFront.x, 0, cameraFront.z); // flatten
+forward = glm::length(forward) > 1e-3f ? glm::normalize(forward) : glm::vec3(0, 0, -1);
+// Most of the box lies ahead of the camera, where the shadows are seen.
+const glm::vec3 focus = glm::vec3(cameraPos.x, 0, cameraPos.z) + forward * radius * .6f;</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m4"><div class="wrap">
+  <div>
+    <div class="when">Milestone 4, about 4:00, the heart of the video</div>
+    <h2>The shimmer, and why snapping cures it</h2>
+    <ol>
+      <li>Every frame the box moves by some arbitrary fraction of a texel.</li>
+      <li>The shadow map is a grid. When the grid slides by half a texel, every edge is sampled at new points.</li>
+      <li>A cell whose centre sits near an edge flips between lit and shadowed from frame to frame. That flipping is the crawl.</li>
+    </ol>
+    <p>The fix: only ever move the box in whole texel steps. Then the grid lines land on the same world positions every frame, and the blocky edge is identical, just carried along.</p>
+    <h3>Three things to stress</h3>
+    <ul>
+      <li><b>Snap in sun space, after the rotation.</b> The texel grid lives in the sun's view. Snapping world x and z doesn't line up with it, as the drawing on the right shows.</li>
+      <li><b>Only x and y.</b> Depth along the sun doesn't cause shimmer.</li>
+      <li><b>The box size must never change.</b> If the box were fitted tightly to the view each frame, the texel size would change and snapping couldn't help. A fixed radius plus snapping is the trade.</li>
+    </ul>
+    <p>When the sun itself moves over the day, the rotation changes and shadows slide slowly. That's correct: it's the sun moving. Use it to tease the day and night video.</p>
+  </div>
+  <div class="side">
+<pre>glm::vec3 center = glm::vec3(rotation * glm::vec4(focus, 1)); // focus in sun space
+const float texel = 2 * radius / std::max(size, 1);           // world units per texel
+center.x = std::floor(center.x / texel) * texel;              // the fix
+center.y = std::floor(center.y / texel) * texel;
+const glm::mat4 projection = glm::ortho(
+    center.x - radius, center.x + radius,
+    center.y - radius, center.y + radius,
+    -center.z - 250.0f, -center.z + 250.0f);</pre>
+    <figure class="fig"><svg viewBox="0 0 460 230" role="img" aria-label="The shadow map grid is rotated relative to the world grid, so snapping must use the rotated sun-space axes">
+      <g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+        <g stroke="currentColor" stroke-opacity=".18"><path d="M20 20V210M60 20V210M100 20V210M140 20V210M180 20V210M220 20V210M20 30H220M20 70H220M20 110H220M20 150H220M20 190H220"/></g>
+        <g transform="translate(340 115) rotate(-28)" stroke="#1f45d6" stroke-opacity=".75"><path d="M-90 -90V90M-50 -90V90M-10 -90V90M30 -90V90M70 -90V90M-90 -70H90M-90 -30H90M-90 10H90M-90 50H90"/></g>
+        <text x="20" y="226">world grid (x, z)</text><text x="270" y="226" fill="#1f45d6">sun-space grid (x, y)</text>
+      </g></svg>
+      <figcaption>Seen from above, the shadow map's texels are tilted to the sun. Round to this grid, not the world's.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band ms" id="m5"><div class="wrap">
+  <div>
+    <div class="when">Milestone 5, about 3:00</div>
+    <h2>Shadow acne and the three biases</h2>
+    <p>With stable shadows the next ugly thing is acne: stripes of self-shadowing on lit ground. Each shadow texel stores one depth for a patch of surface. On a slope, half of that patch is deeper than the stored value and shadows itself.</p>
+    <p>The game uses three layers of defence. Turn them on one at a time in the side view.</p>
+    <ol>
+      <li><b>Polygon offset</b> in the depth pass pushes stored depth back, more on steep slopes.</li>
+      <li><b>Normal offset</b> moves the lookup point 6 cm along the surface normal before projecting.</li>
+      <li><b>Slope-scaled bias</b> is 0.0003 for surfaces facing the sun and up to 0.0012 at grazing angles.</li>
+    </ol>
+    <p>Then show too much bias: the villager's shadow detaches from their feet (peter-panning). That's why the numbers are small.</p>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="acne" style="height:300px" aria-label="Side view of a slope lit by the sun, with the shadow map's stored depth as steps, showing acne stripes and a villager's shadow"></canvas>
+      <div class="ctrls"><label>Constant bias <input type="range" id="acB" min="0" max="100" value="0"><output id="acBO">0.00 texel</output></label><label>Normal offset <input type="range" id="acN" min="0" max="100" value="0"><output id="acNO">0.00 texel</output></label><label><input type="checkbox" id="acS"> Slope-scaled</label><label>Sun height <input type="range" id="acL" min="15" max="75" value="35"><output id="acLO">35°</output></label></div>
+      <figcaption>The dashed steps are what the shadow map stores: one depth per texel. The coloured strip is the result on the ground. Drag the constant bias far right to see the shadow leave the villager's feet.</figcaption></figure>
+<pre>// depth pass (C++)
+glPolygonOffset(2.0f, 4.0f);
+// SunShadow() (GLSL)
+vec4 clip = lightSpace * vec4(worldPos + normal * 0.06, 1.0);
+float facing = dot(normal, lightDir);
+float bias = mix(0.0012, 0.0003, clamp(abs(facing), 0.0, 1.0));</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m6"><div class="wrap">
+  <div>
+    <div class="when">Milestone 6, about 2:00</div>
+    <h2>Soft edges for free with hardware PCF</h2>
+    <p>The shadow texture is a <code>sampler2DShadow</code> with linear filtering. The GPU compares the four nearest texels against your depth and blends the four answers. Nine of those taps give a soft edge cheaply.</p>
+    <ul>
+      <li>It returns "how lit", not a depth. Filtering the comparison results is what softens the edge. Averaging depths first and then comparing would be wrong.</li>
+      <li>Grass uses one tap instead of nine. Thin blades don't show the difference, and there are thousands of them.</li>
+    </ul>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="pcf" style="height:250px" aria-label="A round shadow from a low resolution map: one hard tap on the left, nine filtered taps on the right"></canvas>
+      <div class="ctrls"><label>Map resolution <input type="range" id="pcR" min="8" max="48" value="16"><output id="pcRO">16</output></label></div>
+      <figcaption>Left: one nearest tap. Right: 3x3 taps, each a hardware 2x2 filtered comparison.</figcaption></figure>
+<pre>uniform sampler2DShadow shadowMap;
+vec2 texel = 1.0 / vec2(textureSize(shadowMap, 0));
+float lit = 0.0;
+for (int y = -1; y <= 1; ++y)
+    for (int x = -1; x <= 1; ++x)
+        lit += texture(shadowMap, vec3(p.xy + vec2(x, y) * texel, p.z - bias));
+lit /= 9.0;</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m7"><div class="wrap">
+  <div>
+    <div class="when">Milestone 7, about 1:30</div>
+    <h2>Hide the edge of the box</h2>
+    <p>The box is finite. At its border the shadows would stop in a hard line. The game fades shadow strength to nothing over the outer 8% of the map, and distance fog covers the rest, so the border is never seen.</p>
+    <p class="note">Visual: fly the camera up until the border shows, with and without the fade.</p>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="fade" style="height:200px" aria-label="Graph of shadow strength across the map: zero at the edges, rising to full over the outer 8 percent"></canvas>
+      <figcaption>Shadow strength across the map from one edge to the other.</figcaption></figure>
+<pre>vec2 edge = min(p.xy, 1.0 - p.xy); // distance to the nearest border, 0..0.5
+return mix(1.0, lit, smoothstep(0.0, 0.08, min(edge.x, edge.y)));</pre>
+  </div>
+</div></section>
+
+<section class="band ms" id="m8"><div class="wrap">
+  <div>
+    <div class="when">Milestone 8, about 2:00</div>
+    <h2>Polish that makes it feel right</h2>
+    <ol>
+      <li><b>Lacy tree shadows.</b> The depth shader discards transparent leaf pixels, so leaf cards cast leaf shapes, not rectangles.</li>
+      <li><b>Shadows sway with the trees.</b> The depth shader runs the same <code>WindSway()</code> as the model shader. Without it the tree moves and its shadow stays frozen. Toggle it in the drawing.</li>
+      <li><b>Only nearby casters.</b> <code>Renderer.cpp</code> skips props outside the box in the depth pass.</li>
+      <li><b>One cheap shader for every caster.</b> No lighting work per shadow texel.</li>
+    </ol>
+  </div>
+  <div class="side">
+    <figure class="fig"><canvas id="sway" style="height:230px" aria-label="A tree bending in the wind with its shadow on the ground"></canvas>
+      <div class="ctrls"><label><input type="checkbox" id="swOn" checked> Same sway in the depth pass</label></div>
+      <figcaption>Unchecked, the shadow is drawn from the tree's rest pose, which is the bug you get when only the colour pass sways.</figcaption></figure>
+<pre>// depth.shader, fragment
+if (hasTexture &amp;&amp; texture(textureSampler, fragTexCoord).a &lt; 0.5) discard;
+// depth.shader, vertex: same function as model.shader
+vec3 world = vec3(model * pos);
+world += WindSway(pos.xyz, world);</pre>
+  </div>
+</div></section>
+
+<section class="band" id="recap" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Recap for the last minute</h2>
+  <ol class="recap">
+    <li>An ortho box of fixed size follows the camera, 0.6 of a radius ahead.</li>
+    <li>Snap the box to whole texels in sun space.</li>
+    <li>Polygon offset, normal offset and slope bias against acne.</li>
+    <li>Hardware PCF through <code>sampler2DShadow</code>, nine taps.</li>
+    <li>Fade shadows out near the border of the box.</li>
+  </ol>
+  <p style="margin-top:16px">Tease: "The sun in this game moves across the sky. Next time, how the whole day and night cycle is built."</p>
+</div></section>
+
+<section class="band" id="shots" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Shot list and debug toggles to add</h2>
+  <ul class="check">
+    <li>Debug key that turns texel snapping off, for the before and after.</li>
+    <li>Overlay that draws the shadow map texture in a corner.</li>
+    <li>Top-down camera with the box outline drawn.</li>
+    <li>Toggles for each bias, plus a "too much bias" preset.</li>
+    <li>Slow pan over a tree shadow at golden hour, where long shadows show shimmer best.</li>
+    <li>Screen recordings of the demos on this page for the diagram sections.</li>
+  </ul>
+</div></section>
+<footer class="band"><div class="wrap"><a href="index.html">Overview</a>. Next: <a href="sky.html">One clock, one sky</a></div></footer>
+<script src="js/site.js"></script>
+<script src="js/shadows.js"></script>
+<script src="js/ide.js"></script>
+</body>
+</html>
