@@ -11,11 +11,7 @@ image: "/images/guides/triplanar-mapping.png"
 
 Procedural terrain and sculpted rocks often have no usable texture coordinates. Triplanar mapping projects the texture from the three world axes and blends the three results by how much the surface faces each axis.
 
-**Length:** 11 to 14 minutes, 5 milestones · **Audience:** Has sampled a texture in a shader · **Builds on:** UV mapping, normals, texture sampling
-
-> Hook, 0:00 to 1:00. A rock with the texture projected straight down: the top looks fine and the sides are smeared streaks. Switch to triplanar and every side is crisp. Say: "This rock has no UVs at all. Here is how it still gets a texture."
-
-[Open the interactive version of this guide](/guides/triplanar-mapping.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/triplanar-mapping.html), with every slider and demo live.
 
 ## Try the shader here
 
@@ -78,15 +74,11 @@ Three texture lookups using world position, one blend using the normal. Nothing 
 
 ## Why a single projection stretches
 
-*Milestone 1, about 1:30*
-
 Without UVs, the obvious move is to use world position as UV: texture coordinates from x and z, projected straight down. On flat ground it is perfect. On a steep side, a whole cliff face maps to a thin line of texture, so the texture smears into streaks.
 
-Show the demo in "Top projection only" mode and orbit to the sides.
+In the interactive demo, switch to "Top projection only" mode and orbit to the sides.
 
 ## Project from all three axes
-
-*Milestone 2, about 2:00*
 
 Sample the texture three times: once projected along x (using y and z), once along y (x and z), once along z (x and y). Each one is perfect for surfaces that face its axis and smeared for surfaces side-on to it.
 
@@ -97,8 +89,6 @@ vec3 tz = texture(tex, p.xy * scale).rgb;   // projected along z
 ```
 
 ## Blend by the normal
-
-*Milestone 3, about 2:30*
 
 Weight each projection by how much the surface faces its axis: the absolute value of the matching normal component. Raise the weights to a power to make the transitions tighter, then normalise them so they add up to one.
 
@@ -111,8 +101,6 @@ vec3 color = tx * w.x + ty * w.y + tz * w.z;
 ```
 
 ## Normal maps need care
-
-*Milestone 4, about 3:00*
 
 Each projection's normal map is in its own tangent space. Treating it as if it was in the surface's tangent space gives lighting that points the wrong way. The common fix, the "whiteout" or "reoriented" blend (Golus, 2017), swizzles each sample into world space for its axis and adds the surface normal:
 
@@ -127,14 +115,12 @@ vec3 N = normalize(nx.zyx * w.x + ny.xzy * w.y + nz.xyz * w.z);
 
 ## Costs and tricks
 
-*Milestone 5, about 2:00*
-
 - Three samples per texture. With albedo, normal and roughness that is nine. Skip a projection when its weight is near zero; with a high sharpness most pixels use one or two.
 - Use a different texture on top (grass) and on the sides (rock), driven by the y weight. That is how most terrain shaders get grass on flats and rock on cliffs.
 - On moving objects, use object-space position and normal, or the texture swims across them.
 - A single-sample alternative: pick the dominant axis per pixel and dither between two at the boundaries (stochastic triplanar).
 
-## Recap
+## Summary
 
 - World-position UVs stretch on steep faces.
 - Project the texture along x, y and z.
@@ -142,16 +128,7 @@ vec3 N = normalize(nx.zyx * w.x + ny.xzy * w.y + nz.xyz * w.z);
 - Swizzle normal maps per axis (whiteout blend).
 - Cost is three samples; use the y weight to pick grass or rock.
 
-## Shot list and further reading
-
-- A generated terrain with planar mapping, then triplanar.
-- Weights as RGB on a rock.
-- A cliff with grass on top using the y weight.
-- This page's demo for the sharpness section.
-- Golus, Normal Mapping for a Triplanar Shader (2017).
-- Geiss, Generating Complex Procedural Terrains Using the GPU (GPU Gems 3, ch. 1).
-
-## Full fragment shader of the hook demo
+## Full fragment shader of the demo
 
 The complete shader the interactive demo runs. The JavaScript around it is in the [interactive version](/guides/triplanar-mapping.html#source).
 

@@ -11,11 +11,7 @@ image: "/images/guides/toon-shading.png"
 
 Cel shading takes ordinary lighting and quantises it into a few flat bands, then adds an ink line around the shapes. The idea is simple. Doing it well, with clean bands, controlled shadows and steady outlines, is where games like Zelda: Breath of the Wild and Guilty Gear put their effort.
 
-**Length:** 13 to 16 minutes, 6 milestones · **Audience:** Has written a Lambert shader · **Builds on:** Lambert diffuse, normals, the SDF video for the demo
-
-> Hook, 0:00 to 1:00. The same scene twice: smooth lighting, then toon. Drag the light around and the bands sweep over the shapes. Say: "Cartoon lighting is ordinary lighting with a staircase applied. The hard part is everything after that."
-
-[Open the interactive version of this guide](/guides/toon-shading.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/toon-shading.html), with every slider and demo live.
 
 ## Try the shader here
 
@@ -115,8 +111,6 @@ The lighting maths is the same as usual. Toon shading changes how the results be
 
 ## From smooth light to bands
 
-*Milestone 1, about 2:00*
-
 Lambert gives a smooth value from 0 to 1. Round it to a few levels and every surface gets flat areas of light with sharp boundaries. Smoothstep over a narrow width instead of a hard step keeps the edge anti-aliased.
 
 ```cpp
@@ -130,8 +124,6 @@ float lit = smoothstep(0.5 - w, 0.5 + w, ndl);
 
 ## Ramp textures and art-directed shadow colour
 
-*Milestone 2, about 2:00*
-
 Instead of a formula, look the light value up in a small 1D texture painted by an artist. Bands can have different widths, and the shadow side can shift hue (cool purple shadows on a warm lit side) rather than just get darker. Many games pick per-material shadow colours by hand.
 
 ```glsl
@@ -140,8 +132,6 @@ vec3 col  = mix(uShadowTint, uBaseColor, ramp);
 ```
 
 ## Hard highlights and rim light
-
-*Milestone 3, about 2:00*
 
 - Threshold the specular term into one crisp shape. Stylised highlights are often stretched or textured.
 - A rim light brightens edges facing away from the viewer, using a Fresnel-like term. It separates characters from the background. Tick "Rim" in the demo.
@@ -152,8 +142,6 @@ float rim  = smoothstep(0.62, 0.66, 1.0 - max(dot(N, V), 0.0)) * smoothstep(0.0,
 ```
 
 ## Outlines with an inverted hull
-
-*Milestone 4, about 3:00*
 
 The classic method: draw the mesh a second time, pushed out along its normals, with front faces culled, in the outline colour. Only the back of the slightly bigger copy shows, as a line around the silhouette. Cheap and controllable per object; width can vary with vertex colours for a brush look.
 
@@ -168,8 +156,6 @@ gl_Position = uProj * uView * uModel * vec4(p, 1.0);
 
 ## Outlines from the depth and normal buffers
 
-*Milestone 5, about 2:30*
-
 A post-process alternative: compare each pixel's depth and normal with its neighbours (Sobel or Roberts cross). Big jumps are edges. One pass covers the whole scene and catches inner creases, but line width is harder to control and thin objects can flicker.
 
 The demo uses a third option that only works for raymarching: a ray that passes close to a surface without hitting it is on the silhouette.
@@ -182,13 +168,11 @@ float edge = step(0.02 * d0, abs(d0 - d1) + abs(d0 - d2)) + step(0.4, 1.0 - dot(
 
 ## Where it gets hard
 
-*Milestone 6, about 1:30*
-
 - Faces: ordinary normals make blotchy shadow shapes. Artists edit normals by hand or transfer them from a sphere (Guilty Gear Xrd, GDC 2015).
 - Shadow maps produce noisy band edges: blur or threshold them on their own.
 - Consistent line width across distances and resolutions.
 
-## Recap
+## Summary
 
 - Quantise N · L into bands, anti-aliased with fwidth.
 - Use ramp textures and hand-picked shadow colours.
@@ -196,16 +180,7 @@ float edge = step(0.02 * d0, abs(d0 - d1) + abs(d0 - d2)) + step(0.4, 1.0 - dot(
 - Outlines: inverted hull, or depth and normal edges.
 - Good toon art comes from edited normals and colour choices.
 
-## Shot list and further reading
-
-- Breath of the Wild, Guilty Gear Xrd, and a cel-shaded indie game.
-- This page's demo switching smooth and toon.
-- The inverted hull shown in wireframe.
-- Motomura, Guilty Gear Xrd's Art Style: The X Factor Between 2D and 3D (GDC 2015).
-- Gooch et al., A Non-Photorealistic Lighting Model (SIGGRAPH 1998).
-- Decaudin, Cartoon-Looking Rendering of 3D Scenes (1996).
-
-## Full fragment shader of the hook demo
+## Full fragment shader of the demo
 
 The complete shader the interactive demo runs. The JavaScript around it is in the [interactive version](/guides/toon-shading.html#source).
 

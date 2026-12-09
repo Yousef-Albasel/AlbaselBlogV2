@@ -11,11 +11,7 @@ image: "/images/guides/sky.png"
 
 The whole sky is one fullscreen shader, and every surface in the world reads the same few values from the game clock. That shared source is why dusk looks right everywhere at once.
 
-**Length:** 16 to 20 minutes, 9 milestones · **Audience:** Knows what a fragment shader is · **Files:** sky.shader environment/Sky.cpp scene/Scene.cpp Renderer.cpp and the shared lighting block
-
-> Hook, 0:00 to 1:00. This is the game's sky shader running in your browser, with a flat field and one lantern added so you can see the world follow the sky. Play the day for the timelapse. Say: "There's no skybox here, no texture, no HDRI. The whole sky is one shader, and the whole world takes its colours from one clock." The sun path and the night and midday colours here are stand-ins; dawn and dusk use the game's keyframe values.
-
-[Open the interactive version of this guide](/guides/sky.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/sky.html), with every slider and demo live.
 
 ## The architecture: one clock drives everything
 
@@ -24,8 +20,6 @@ The whole sky is one fullscreen shader, and every surface in the world reads the
 *Every colour you see at dusk traces back to the clock through one of these arrows.*
 
 ## Draw the sky as one fullscreen pass, per pixel ray
-
-*Milestone 2, about 2:00*
 
 The sky is a quad covering the screen. For each pixel the shader undoes the projection and the view to get the world direction the camera looks through that pixel. From then on, every part of the sky is a function of that one direction.
 
@@ -48,8 +42,6 @@ vec3 rayDir = normalize((invView * viewPos).xyz);
 
 ## Sky colours come from keyframes by hour
 
-*Milestone 3, about 2:30*
-
 The sky has two colours that change through the day, zenith (straight up) and horizon. `SkyColorsAt` in `Scene.cpp` stores them at key hours and blends linearly between the two keys around the current time: night, dawn, day, dusk, night. Hour 24 repeats hour 0, so midnight wraps.
 
 Why keyframes and not a physical scattering model: full art control, a few numbers to tune, and for a cozy game the mood matters more than physical accuracy.
@@ -69,13 +61,9 @@ else              skyColor = mix(u_Horizon, u_Horizon * 0.9, clamp(-y * 2.0, 0.0
 
 ## A sun made of powers of one dot product
 
-*Milestone 4, about 2:00*
-
 `dot(rayDir, sunDir)` is 1 looking straight at the sun and falls away around it. Raising it to a power tightens the falloff. Four powers stacked give a wide warm halo, a mid glow, an inner glow and a sharp disc. A fifth, low power (4) warms the whole side of the sky near the sun.
 
 Everything sun related is multiplied by `sunVisible`, which fades as the sun drops below the horizon so no glow shines through the ground at night.
-
-> Visual: build the sun one layer at a time with the graph on screen.
 
 ```glsl
 float sunDot = max(dot(rayDir, sunDir), 0.0);
@@ -89,11 +77,9 @@ skyColor += (vec3(1.0, 0.8, 0.5)  * pow(sunDot, 16.0)   * 0.2 +  // halo
 
 ## Horizon glow and painted god rays
 
-*Milestone 5, about 1:30*
-
 **Horizon band.** `1 - |y|` is 1 at the horizon; a power of 12 turns it into a thin bright band. It turns warm on the sun's side and dims at night.
 
-**God rays.** Noise sampled by the angle around the vertical axis gives radial streaks, and `pow(sunDot, 8)` keeps them near the sun. Be honest on camera: these aren't volumetric light shafts, they're painted. Toggle both in the demo at dusk.
+**God rays.** Noise sampled by the angle around the vertical axis gives radial streaks, and `pow(sunDot, 8)` keeps them near the sun. To be clear, these aren't volumetric light shafts, they're painted. Toggle both in the demo at dusk.
 
 ```glsl
 float horizonGlow = pow(1.0 - abs(y), 12.0);
@@ -107,9 +93,7 @@ float godRays  = pow(sunDot, 8.0) * rayNoise * 0.15 * smoothstep(0.0, 0.3, y);
 
 ## Clouds on a plane that isn't there
 
-*Milestone 6, about 2:30*
-
-1. Value noise, then fbm: four octaves, each twice as fine and half as strong. Show them adding up.
+1. Value noise, then fbm: four octaves, each twice as fine and half as strong.
 1. Project the ray onto an imaginary flat cloud layer. Dividing by `y` stretches clouds toward the horizon, which gives perspective for free; the `+ 0.1` stops it blowing up at the horizon.
 1. Two layers, high wispy cirrus and lower puffy cumulus, each cut by a coverage threshold with `smoothstep(threshold, 1.0, noise)`.
 1. Clouds take the time of day: lit by the sun, tinted by the horizon colour at dawn and dusk, darkened at night.
@@ -124,8 +108,6 @@ cloudColor = mix(cloudColor, cloudColor * u_Horizon * 1.4, 0.35)
 
 ## Stars from a hash
 
-*Milestone 7, about 1:00*
-
 Cut the sky into tiny cells by direction, hash each cell, and light the rare ones: 0.9975 means one cell in 400 is a star. They fade near the horizon, where the air is thicker, and because they're tied to directions they never move as you walk. Set the demo to night and turn the stars on and off.
 
 ```glsl
@@ -136,14 +118,12 @@ skyColor  += vec3(0.9, 0.92, 1.0) * star * u_Night * smoothstep(0.05, 0.3, y);
 
 ## Make the world agree with the sky
 
-*Milestone 8, about 3:00*
-
 This is what separates a nice sky from a day and night cycle.
 
 - **Fog is the horizon colour.** Distant fields fade into exactly the sky behind them at every hour. Tick "Fog stuck at day blue" at dusk to see how wrong it looks otherwise.
 - **Hemisphere ambient.** Shadows aren't black: up-facing surfaces get the sky colour, down-facing ones get light bounced from the ground. Both change with the hour.
 - **Smooth transitions.** `Scene.cpp` blends day and night lighting with `t * t * (3 - 2t)`, so dawn and dusk never snap.
-- **The sun direction drives the shadows** (the shadow mapping video) and **the sky colours reach the pond** (the Fresnel video).
+- **The sun direction drives the shadows** (the shadow mapping article) and **the sky colours reach the pond** (the Fresnel article).
 
 ```glsl
 vec3 ApplyFog(vec3 color, vec3 worldPos) {
@@ -156,8 +136,6 @@ vec3 HemisphereAmbient(vec3 normal) {
 ```
 
 ## Night: lanterns that pool warm light
-
-*Milestone 9, about 2:30*
 
 1. **Choose the lights.** At night `Renderer.cpp` takes the lanterns nearest the camera, up to the shader's 16, and uploads position, radius and colour.
 1. **A soft pool.** The falloff reaches exactly zero at the radius, so there's no visible cut-off, and it wraps a little around surfaces.
@@ -173,19 +151,10 @@ float pale = smoothstep(0.55, 0.85, dot(baseColor, vec3(0.3, 0.5, 0.2)));
 result += glow * nightGlow * (baseColor * 0.15 + vec3(1.0, 0.72, 0.42) * 0.9 * pale);
 ```
 
-## Recap
+## Summary
 
 - One clock, a few values, every shader reads them.
 - A ray per pixel: gradient, sun glows, horizon band, god rays, clouds, stars.
 - Fog is the horizon colour; ambient is sky above and ground below.
 - Smooth blends at dawn and dusk.
 - Nearest 16 lanterns with a windowed falloff.
-
-## Shot list and further reading
-
-- Debug time scale for the timelapse, from a camera that sees sky, pond and a lantern.
-- Debug mode that outputs rayDir as colour.
-- Layer toggles in the game's sky shader, matching the ones on this page.
-- Live sliders for the cirrus and cumulus thresholds.
-- The real keyframe table from SkyColorsAt as colour swatches.
-- Split screen at sunset: fog following the horizon against fog fixed to blue.

@@ -11,11 +11,7 @@ image: "/images/guides/physical-sky.png"
 
 Sunlight crossing the atmosphere bounces off air molecules and dust. Molecules scatter blue far more than red, and dust scatters forward around the sun. Integrate that along each view ray and the colours of the sky at every hour come out on their own, with no keyframes.
 
-**Length:** 16 to 20 minutes, 6 milestones · **Audience:** Comfortable with a raymarching loop and exponentials · **Builds on:** Raymarching, Beer-Lambert absorption, the day and night video
-
-> Hook, 0:00 to 1:00. Drag the sun from noon down to the horizon: blue sky, then a golden band, then red and purple, with no colours typed in anywhere. Say: "Our game's sky uses hand-picked colours. This one uses physics, and it gets sunsets right for free."
-
-[Open the interactive version of this guide](/guides/physical-sky.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/physical-sky.html), with every slider and demo live.
 
 ## Try the shader here
 
@@ -88,8 +84,6 @@ Two nested loops: along the view ray, and from each sample toward the sun. Produ
 
 ## Two kinds of scattering
 
-*Milestone 1, about 2:30*
-
 - **Rayleigh**: air molecules, much smaller than the wavelength of light. Scattering grows with 1/λ⁴, so blue (450 nm) scatters about 5.5 times more than red (700 nm). That is the blue sky.
 - **Mie**: dust, water droplets, pollution, about the size of the wavelength. Almost colourless, but strongly forward: a bright haze around the sun.
 
@@ -106,13 +100,9 @@ float densityM(float h) { return exp(-h / Hm); }
 
 ## Optical depth and transmittance
 
-*Milestone 2, about 2:30*
-
 Light travelling through air loses some of itself at every step. Add up density along a path to get the **optical depth**; the share that survives is `exp(-β × depth)` (Beer-Lambert). At noon the sun's light crosses about 8 km of equivalent air. At sunset it crosses nearly 40 times more, so almost all blue and green is scattered away before it reaches you. The strip under this section shows the sun's colour at each height.
 
 ## Phase functions: where the light goes
-
-*Milestone 3, about 2:00*
 
 A phase function says how much light scatters toward each angle. Rayleigh's is gentle and symmetric. Mie's is peaked forward; games use the Henyey-Greenstein or Cornette-Shanks form with g around 0.76.
 
@@ -126,8 +116,6 @@ float phaseM(float mu, float g) {   // Cornette-Shanks
 ```
 
 ## The single-scattering integral
-
-*Milestone 4, about 3:30*
 
 For a view ray: step from the eye to the top of the atmosphere. At each sample, light from the sun arrives after crossing some air (transmittance to the sun), scatters toward the eye (phase × β × density), then crosses more air back to the eye (transmittance to the eye). Sum it up.
 
@@ -152,8 +140,6 @@ vec3 sky = sunI * (sumR * betaR * phaseR(mu) + sumM * betaM * phaseM(mu, 0.76));
 
 ## Making it fast: lookup tables
 
-*Milestone 5, about 3:00*
-
 The inner loop depends only on height and sun angle, so it can be stored in a 2D **transmittance LUT**. Bruneton and Neyret (2008) precompute multiple scattering too, in 3D and 4D tables. Hillaire (2020), used in Unreal, renders a small sky-view LUT each frame (about 200 by 100) from a transmittance LUT and a multiple-scattering LUT, then reads it for every pixel. That costs well under a millisecond.
 
 - Multiple scattering matters most at twilight and for bright, hazy days.
@@ -161,11 +147,9 @@ The inner loop depends only on height and sun angle, so it can be stored in a 2D
 
 ## Using it in a stylised game
 
-*Milestone 6, about 1:30*
-
 A cozy game wants control. A practical mix: compute the physical sky, then grade it with a colour curve per time of day, or sample it once per frame to produce the zenith and horizon colours our keyframe sky already uses. You get believable twilight transitions while keeping the art direction.
 
-## Recap
+## Summary
 
 - Rayleigh: tiny molecules, scatters blue (1/λ⁴).
 - Mie: dust and droplets, forward haze around the sun.
@@ -174,17 +158,7 @@ A cozy game wants control. A practical mix: compute the physical sky, then grade
 - Ozone absorbs orange and keeps the twilight zenith blue.
 - Precompute LUTs (Bruneton, Hillaire) to make it cheap.
 
-## Shot list and further reading
-
-- A real sunset timelapse next to the demo.
-- Rayleigh only and Mie only.
-- The sun colour strip from noon to the horizon.
-- Unreal's Sky Atmosphere component with its LUTs shown.
-- Nishita et al., Display of the Earth Taking into Account Atmospheric Scattering (SIGGRAPH 1993).
-- Bruneton, Neyret, Precomputed Atmospheric Scattering (EGSR 2008).
-- Hillaire, A Scalable and Production Ready Sky and Atmosphere Rendering Technique (EGSR 2020).
-
-## Full fragment shader of the hook demo
+## Full fragment shader of the demo
 
 The complete shader the interactive demo runs. The JavaScript around it is in the [interactive version](/guides/physical-sky.html#source).
 

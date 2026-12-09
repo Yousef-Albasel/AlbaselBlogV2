@@ -11,11 +11,7 @@ image: "/images/guides/subsurface-scattering.png"
 
 Skin, wax, marble and leaves let light in. It scatters around under the surface and leaves somewhere else, softening shading and making thin parts glow when lit from behind. Games approximate it with wrapped lighting, blurring the lighting on screen, and a thickness-based transmission term.
 
-**Length:** 14 to 17 minutes, 5 milestones · **Audience:** Knows Lambert diffuse lighting · **Builds on:** Diffuse lighting, normals, a little about light absorption
-
-> Hook, 0:00 to 1:00. Move the light behind the candle: in Lambert mode the candle goes black; with transmission the thin top glows orange. Say: "Light does not stop at the surface of wax. Or skin. Or the leaves in our game."
-
-[Open the interactive version of this guide](/guides/subsurface-scattering.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/subsurface-scattering.html), with every slider and demo live.
 
 ## Try the shader here
 
@@ -87,15 +83,11 @@ Each one fakes a different part of the same physics. Games often use all three o
 
 ## What actually happens
 
-*Milestone 1, about 2:30*
-
 Light hitting skin mostly does not bounce off the top. It goes in, bounces off cells and fibres many times, is partly absorbed, and comes out a few millimetres away. Red light travels furthest in skin, blue the least, which is why the edge of a shadow on skin is red and why backlit ears glow red.
 
 The full model is a BSSRDF: light entering at one point and leaving at another. Too expensive in real time, so games fake its visible effects.
 
 ## Wrap lighting: soften the terminator
-
-*Milestone 2, about 2:00*
 
 Lambert lighting cuts to black exactly where the surface turns away from the light. Light scattering under the surface reaches a bit past that line. Wrap lighting shifts and rescales the dot product so the falloff wraps around. Tinting the wrapped part red gives the warm shadow edge of skin.
 
@@ -109,8 +101,6 @@ vec3 d = max((NdotL + wrapRGB) / (1.0 + wrapRGB), 0.0);
 ```
 
 ## Screen-space diffusion for skin
-
-*Milestone 3, about 3:00*
 
 The standard in games for faces (Jimenez et al. 2009, 2015). Render diffuse lighting to a buffer, then blur it across the skin with a kernel shaped like skin's diffusion profile: wide in red, narrow in blue. The blur width is scaled by depth, so it stays a fixed size in millimetres on the face, and it stops at depth edges so the face does not bleed into the background.
 
@@ -133,8 +123,6 @@ for (int i = 1; i < N; ++i) {
 
 ## Transmission: light through thin parts
 
-*Milestone 4, about 3:00*
-
 When the light is behind, thin parts glow: ears, fingers, leaves, a candle's tip. Estimate how much material the light passes through to reach the point. Options:
 
 - A baked thickness map (Frostbite's approach, Barré-Brisebois 2011).
@@ -153,11 +141,9 @@ color += albedo * lightColor * trans * look;
 
 ## Leaves, wax and foliage in games
 
-*Milestone 5, about 1:30*
-
 Foliage usually skips the blur and uses only a transmission term with a constant thickness, often stored per vertex or in a texture channel. That is what the crop and grass shaders in Hearth and Harvest do with their small "subsurface" term. Wax and jade need more wrap and a smaller absorption.
 
-## Recap
+## Summary
 
 - Light enters, scatters and exits elsewhere; red travels furthest in skin.
 - Wrap lighting softens and tints the shadow edge.
@@ -165,17 +151,7 @@ Foliage usually skips the blur and uses only a transmission term with a constant
 - Transmission uses thickness toward the light.
 - Foliage often needs only transmission.
 
-## Shot list and further reading
-
-- A backlit hand or ear (real footage).
-- A character face with SSS off and on.
-- A candle in the demo with the light moving behind it.
-- Leaves in a game lit from behind.
-- Jimenez et al., Separable Subsurface Scattering (Computer Graphics Forum, 2015).
-- Barré-Brisebois, Bouchard, Approximating Translucency for a Fast, Cheap and Convincing Subsurface Scattering Look (GDC 2011).
-- d'Eon, Luebke, Advanced Techniques for Realistic Real-Time Skin Rendering (GPU Gems 3, ch. 14).
-
-## Full fragment shader of the hook demo
+## Full fragment shader of the demo
 
 The complete shader the interactive demo runs. The JavaScript around it is in the [interactive version](/guides/subsurface-scattering.html#source).
 

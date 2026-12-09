@@ -11,11 +11,7 @@ image: "/images/guides/parallax-occlusion.png"
 
 Normal maps change lighting but the surface still looks flat from a low angle. Parallax occlusion mapping marches the view ray through a height map inside the pixel shader, so bricks hide the mortar behind them and the wall gains real depth.
 
-**Length:** 13 to 16 minutes, 6 milestones · **Audience:** Knows normal mapping and tangent space · **Builds on:** Normal maps, tangent space, height maps
-
-> Hook, 0:00 to 1:00. A wall at a shallow angle. Normal mapping: flat paint. Occlusion mapping: bricks stand out, mortar sinks, bricks hide each other. Say: "This wall is two triangles."
-
-[Open the interactive version of this guide](/guides/parallax-occlusion.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/parallax-occlusion.html), with every slider and demo live.
 
 ## Try the shader here
 
@@ -92,13 +88,9 @@ Entirely in the pixel shader. The only inputs beyond a normal-mapped material ar
 
 ## What normal maps can not do
 
-*Milestone 1, about 1:30*
-
-A normal map changes how light hits each pixel, but each pixel still shows the texture at its own place on the flat surface. From a low angle the eye expects bricks to cover the mortar behind them and the near edge of each brick to be visible. Show the demo in "Normal map" mode at 15 degrees.
+A normal map changes how light hits each pixel, but each pixel still shows the texture at its own place on the flat surface. From a low angle the eye expects bricks to cover the mortar behind them and the near edge of each brick to be visible. In the interactive demo, switch to "Normal map" mode at 15 degrees.
 
 ## Parallax offset: shift the UV once
-
-*Milestone 2, about 2:00*
 
 The simplest fix (Kaneko 2001, Welsh 2004): read the height at the pixel and shift the UV along the view direction by that height. Cheap, one extra sample, and it works at steep angles. At shallow angles it falls apart because one height read can not know what is in front.
 
@@ -109,8 +101,6 @@ vec2 uvP = uv - V.xy / V.z * (h * heightScale);  // Welsh adds an offset limit
 ```
 
 ## Steep parallax: march in layers
-
-*Milestone 3, about 3:00*
 
 Treat the height map as a volume and step the view ray into it in N equal depth layers. At each step compare the ray's depth with the depth stored in the map. The first step where the ray is below the surface is the hit.
 
@@ -128,8 +118,6 @@ while (rayDepth < mapDepth) {
 
 ## Occlusion mapping: interpolate the hit
 
-*Milestone 4, about 2:00*
-
 Parallax occlusion mapping (Tatarchuk 2006) removes the steps with one more line: the true crossing is between the last two layers, so interpolate between them using how far each one was from the surface. Use more layers at grazing angles and fewer head-on, where the shift is small.
 
 ```glsl
@@ -144,20 +132,16 @@ float n = mix(maxLayers, minLayers, abs(V.z));
 
 ## Self shadows from the same height map
 
-*Milestone 5, about 2:00*
-
 From the found point, march again toward the light. If the ray goes under the height map anywhere before leaving the top, the point is in shadow. A soft version keeps the largest "how far under" along the way. Toggle self shadows in the demo and move the angle.
 
 ## Limits
-
-*Milestone 6, about 1:30*
 
 - Silhouettes stay flat: the edge of the polygon is still a straight line. That is the giveaway; use real geometry or tessellation for edges.
 - Cost grows with layers; at 32 layers it is 32 texture reads per pixel.
 - Depth only goes into the surface; nothing can stick out above it.
 - The depth buffer still sees a flat wall, so things placed against it do not intersect the bricks.
 
-## Recap
+## Summary
 
 - Normal maps light a flat surface; they do not move what you see.
 - Offset mapping shifts the UV by one height read.
@@ -165,17 +149,7 @@ From the found point, march again toward the light. If the ray goes under the he
 - Occlusion mapping interpolates the last two layers.
 - March toward the light for self shadows; silhouettes stay flat.
 
-## Shot list and further reading
-
-- A brick wall at a low angle with each technique.
-- The layers made visible with 4 layers.
-- The flat silhouette at the edge of a wall.
-- This page's demo for each mode.
-- Tatarchuk, Practical Parallax Occlusion Mapping (ShaderX5, 2006).
-- Welsh, Parallax Mapping with Offset Limiting (2004).
-- McGuire, McGuire, Steep Parallax Mapping (I3D 2005 poster).
-
-## Full fragment shader of the hook demo
+## Full fragment shader of the demo
 
 The complete shader the interactive demo runs. The JavaScript around it is in the [interactive version](/guides/parallax-occlusion.html#source).
 

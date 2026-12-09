@@ -11,11 +11,7 @@ image: "/images/guides/signed-distance-fields.png"
 
 A signed distance field answers one question for any point: how far is the nearest surface, negative if you are inside. With that single function you can march rays safely through a scene, blend shapes smoothly, draw razor-sharp text from a tiny texture and get soft shadows almost for free.
 
-**Length:** 16 to 20 minutes, 6 milestones · **Audience:** Comfortable with vectors and a fragment shader · **Builds on:** Vector length, ray-surface intersection, texture filtering
-
-s does this."
-
-[Open the interactive version of this guide](/guides/signed-distance-fields.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/signed-distance-fields.html), with every slider and demo live.
 
 ## One function, many uses
 
@@ -26,8 +22,6 @@ The same distance function drives rendering, collision, shadows and outlines.
 *If you can write f, you get the rest from the same code.*
 
 ## Distance instead of triangles
-
-*Milestone 1, about 2:00*
 
 A mesh lists triangles. A distance field is a function. For a sphere of radius r at the origin it is `length(p) - r`. Positive outside, zero on the surface, negative inside. The contour lines in the demo are lines of equal distance.
 
@@ -42,8 +36,6 @@ float sdBox(vec3 p, vec3 b) {
 ```
 
 ## Combine shapes with min, max and smooth min
-
-*Milestone 2, about 3:00*
 
 Union is `min(a, b)`, intersection is `max(a, b)`, subtraction is `max(a, -b)`. The magic one is the smooth minimum (Quílez): it blends the two shapes with a fillet of size k. Drag the smooth union slider and the circle and box melt together.
 
@@ -61,8 +53,6 @@ float scene(vec3 p) {
 
 ## Sphere tracing: march by the promise
 
-*Milestone 3, about 3:00*
-
 To render, shoot a ray per pixel. At each point, read f: that is a safe step length. Step that far and repeat. In open space the steps are big; near a surface they shrink. Stop when f is tiny (a hit) or the ray has gone too far (a miss). Hart described this in 1996 as sphere tracing.
 
 Change the ray angle in the demo. A ray that skims past an edge takes many tiny steps: that is the worst case, and why SDF renderers use a step limit.
@@ -79,8 +69,6 @@ for (int i = 0; i < 128; ++i) {
 
 ## Normals from the gradient
 
-*Milestone 4, about 1:30*
-
 The surface normal is the direction the distance grows fastest: the gradient of f. Get it with a few extra evaluations. The tetrahedron version uses four.
 
 ```glsl
@@ -92,8 +80,6 @@ vec3 calcNormal(vec3 p) {
 ```
 
 ## Soft shadows for almost nothing
-
-*Milestone 5, about 2:00*
 
 March from the surface toward the light. If a ray passes close to something without hitting it, the point is in a penumbra. Track the smallest ratio of distance to the travelled length; that ratio is roughly how much of the light is visible (Quílez).
 
@@ -112,8 +98,6 @@ float softShadow(vec3 ro, vec3 rd, float k) {
 
 ## SDF fonts and where games use SDFs
 
-*Milestone 6, about 2:30*
-
 Store a glyph's 2D distance field in a small texture instead of its pixels (Green, Valve, 2007). Bilinear filtering of a distance stays a good distance, so a 32 by 32 texel glyph can be shown huge with a sharp edge: threshold at 0.5 with `smoothstep` over one pixel. Outlines, glows and drop shadows are just other thresholds.
 
 - Unreal uses mesh distance fields for soft shadows and Lumen's software tracing.
@@ -127,20 +111,10 @@ float alpha = smoothstep(0.5 - w, 0.5 + w, d);
 float outline = smoothstep(0.4 - w, 0.4 + w, d) - alpha;
 ```
 
-## Recap
+## Summary
 
 - f(p) is the distance to the nearest surface, negative inside.
 - min, max and smooth min combine shapes.
 - Sphere tracing steps by f until it hits.
 - Normals are the gradient; soft shadows track the closest miss.
 - Fonts store a 2D distance field and threshold it.
-
-## Shot list and further reading
-
-- Contour lines of a distance field, animated.
-- Sphere tracing steps drawn on top of a ray.
-- A smooth union growing from 0 to large k.
-- SDF text scaled up next to a normal bitmap font.
-- Hart, Sphere Tracing (The Visual Computer, 1996).
-- Quílez, distance functions and soft shadow articles (iquilezles.org).
-- Green, Improved Alpha-Tested Magnification for Vector Textures and Special Effects (SIGGRAPH 2007).

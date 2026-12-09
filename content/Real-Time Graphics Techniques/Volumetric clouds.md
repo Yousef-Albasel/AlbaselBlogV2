@@ -11,11 +11,7 @@ image: "/images/guides/volumetric-clouds.png"
 
 Modern game clouds are not textures. They are density fields made of 3D noise, raymarched per pixel: step through the cloud layer, add up how much light each bit of cloud sends toward the eye, and how much of that survives the cloud in front of it.
 
-**Length:** 17 to 20 minutes, 6 milestones · **Audience:** Knows what raymarching is · **Builds on:** Signed distance fields video, fbm noise, Beer-Lambert absorption
-
-> Hook, 0:00 to 1:00. Clouds drift and light up at their edges when the sun is behind them. Turn off the light march and they become flat cutouts. Say: "No textures, no meshes. Every pixel walks through a cloud made of noise."
-
-[Open the interactive version of this guide](/guides/volumetric-clouds.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/volumetric-clouds.html), with every slider and demo live.
 
 ## Try the shader here
 
@@ -97,8 +93,6 @@ A primary march along the view ray, and at each step a short march toward the su
 
 ## A density field made of noise
 
-*Milestone 1, about 3:00*
-
 Clouds are a density function over 3D space. Start with fractal noise (several octaves of smooth noise), then shape it:
 
 - Restrict it to a layer, say 1.5 to 4 km up, with a height gradient: flat bottoms, rounded tops.
@@ -116,8 +110,6 @@ float density(vec3 p) {
 ```
 
 ## Beer-Lambert along the view ray
-
-*Milestone 2, about 2:30*
 
 Walk the view ray through the layer. At each step, the cloud there blocks some of what is behind it: transmittance is multiplied by `exp(-σ × density × step)`. Stop early when transmittance is close to zero: nothing behind matters any more.
 
@@ -138,8 +130,6 @@ for (int i = 0; i < STEPS; ++i) {
 
 ## Light reaching each sample
 
-*Milestone 3, about 2:30*
-
 How much sunlight reaches a point inside the cloud? March a few steps toward the sun, add up density, apply Beer-Lambert again. Thick parts facing away from the sun come out dark; thin edges stay bright. Untick "Light march" in the demo: clouds turn into flat white shapes.
 
 Add an ambient term from the sky, stronger near the top of the cloud, so shadowed parts are blue-grey and not black.
@@ -155,26 +145,20 @@ vec3 LightAt(vec3 p) {
 
 ## Forward scattering: silver linings
 
-*Milestone 4, about 2:00*
-
 Water droplets scatter light mostly forward. A Henyey-Greenstein phase with g around 0.6 to 0.8 makes clouds near the sun bright and gives the silver lining when the sun is behind them. Mixing a forward lobe with a weaker backward lobe keeps clouds lit from the front as well. Turn the sun angle toward 0 in the demo.
 
 ## The powder effect
-
-*Milestone 5, about 1:30*
 
 Beer-Lambert alone makes the edges facing the sun too bright and the creases too flat. Schneider (Horizon Zero Dawn, 2015) observed that the dark edges of cumulus come from light not yet having scattered in, and added a "powder" term: `1 - exp(-2 × od)`, multiplied in. It darkens thin edges facing you and reads as fluffier. Toggle it in the demo.
 
 ## Making it run in a game
 
-*Milestone 6, about 2:30*
-
 - Render at quarter resolution and update one pixel in each 4 by 4 block per frame, reprojecting the rest (Horizon Zero Dawn, Red Dead Redemption 2).
-- Jitter the start of each ray with blue noise to turn banding into noise, then let temporal accumulation clean it up (see the blue noise video).
+- Jitter the start of each ray with blue noise to turn banding into noise, then let temporal accumulation clean it up (see the blue noise article).
 - Take big steps in empty space and small ones inside clouds.
 - Fog and god rays use the same code: a froxel grid (a 3D texture over the view frustum) stores fog density and light, and one march per pixel reads it (Wronski 2014, Hillaire 2015).
 
-## Recap
+## Summary
 
 - Density is shaped noise in a layer.
 - Transmittance falls by exp(-σ·ρ·dt) at each step.
@@ -182,17 +166,7 @@ Beer-Lambert alone makes the edges facing the sun too bright and the creases too
 - Henyey-Greenstein gives silver linings; powder darkens edges.
 - Quarter resolution, reprojection and jittered starts make it fast.
 
-## Shot list and further reading
-
-- A timelapse of real cumulus.
-- The demo with each feature turned off in turn.
-- Horizon Zero Dawn or Red Dead Redemption 2 skies.
-- Banding with fixed steps, then with jitter.
-- Schneider, The Real-Time Volumetric Cloudscapes of Horizon Zero Dawn (SIGGRAPH 2015).
-- Hillaire, Physically Based and Unified Volumetric Rendering in Frostbite (SIGGRAPH 2015).
-- Wronski, Volumetric Fog (SIGGRAPH 2014).
-
-## Full fragment shader of the hook demo
+## Full fragment shader of the demo
 
 The complete shader the interactive demo runs. The JavaScript around it is in the [interactive version](/guides/volumetric-clouds.html#source).
 

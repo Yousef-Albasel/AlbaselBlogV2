@@ -11,11 +11,7 @@ image: "/images/guides/cascaded-shadows.png"
 
 One shadow map spreads its texels evenly over the world, but the screen needs far more of them up close. Cascades split the view into slices and give each slice its own map, so texel density follows the camera.
 
-**Length:** 15 to 18 minutes, 6 milestones · **Audience:** Has written a single shadow map and seen it blur up close · **Builds on:** Basic shadow mapping, orthographic projection, view frustum
-
-> Hook, 0:00 to 1:00. Start at one cascade: the single map covers 200 m, so each texel is huge. Step up to four and watch the near cascade shrink to a few metres. The bars show texels per metre for each cascade at a 2048 map. Say: "Your camera sees a pebble at two metres and a mountain at two hundred. One shadow map can not serve both."
-
-[Open the interactive version of this guide](/guides/cascaded-shadows.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/cascaded-shadows.html), with every slider and demo live.
 
 ## Where cascades sit in a frame
 
@@ -27,18 +23,14 @@ The CPU splits the view into slices and fits one light-space box per slice. The 
 
 ## Why one shadow map is not enough
 
-*Milestone 1, about 2:00*
-
 A shadow map has a fixed number of texels spread evenly over its box. The screen does not work that way: a metre near the camera covers hundreds of pixels, a metre 150 m away covers a handful. This is **perspective aliasing**, and no amount of filtering fixes it.
 
 - Make the box small: near shadows look sharp, distant ones disappear.
 - Make it big: everything casts shadows, but near shadows turn to mush.
 
-Show the numbers. A 2048 map over 200 m is about 10 texels per metre. A villager's hand is 10 cm wide: one texel.
+The numbers: A 2048 map over 200 m is about 10 texels per metre. A villager's hand is 10 cm wide: one texel.
 
 ## Where to split: uniform, logarithmic, practical
-
-*Milestone 2, about 3:00*
 
 Divide the view distance into N slices. Two obvious choices both fail:
 
@@ -55,8 +47,6 @@ split[i] = mix(uniformSplit, logSplit, lambda);
 ```
 
 ## Fit each slice with a sphere, then snap
-
-*Milestone 3, about 3:00*
 
 Take the 8 corners of each frustum slice and build a light-space box around them. The tight box changes size every time the camera turns, so its texels change size and shadows shimmer.
 
@@ -78,13 +68,11 @@ proj[i] = ortho(ls.x - radius, ls.x + radius, ls.y - radius, ls.y + radius, ...)
 
 ## Pick the cascade for each pixel
 
-*Milestone 4, about 2:00*
-
 In the lit shader, compare the pixel's view depth with the split distances and take the first cascade it falls inside. Then project with that cascade's matrix and sample that layer of the texture array.
 
 An alternative is to test the projected coordinates: use the first cascade whose box contains the point. With sphere fitting the boxes overlap a lot, so this picks finer cascades more often.
 
-Debug view to record: tint each pixel by cascade index. It shows the bands on the ground instantly.
+A useful debug view: tint each pixel by cascade index. It shows the bands on the ground instantly.
 
 ```glsl
 uniform float splits[4];          // view-space far distance of each cascade
@@ -100,8 +88,6 @@ float lit = texture(shadowMaps, vec4(p.xy, cascade, p.z - bias));
 ```
 
 ## Hide the seams between cascades
-
-*Milestone 5, about 2:00*
 
 At a split the shadow suddenly gets sharper or blurrier. Two common fixes:
 
@@ -120,14 +106,12 @@ if (fade > 0.0 && cascade < 3)
 
 ## What it costs and how engines cut it
 
-*Milestone 6, about 2:00*
-
 - **N depth passes.** Cull casters per cascade, so the near cascade draws few objects and the far one draws simplified ones.
 - **Update far cascades less often.** Render cascade 3 every other frame or every fourth; the camera barely changes how it looks.
 - **Pancaking:** clamp caster depth to the near plane of the light box (in the vertex shader, or with depth clamp) so the box can be shallow without losing tall casters behind it.
 - **Texture arrays** keep all cascades in one binding.
 
-Close with where it stops scaling: big open worlds want sharp shadows a kilometre away. That is the next video, virtual shadow maps.
+Where it stops scaling: big open worlds want sharp shadows a kilometre away. That is the problem virtual shadow maps solve.
 
 ```cpp
 // depth clamp ("pancaking") in the depth pass vertex shader
@@ -135,21 +119,10 @@ gl_Position = lightSpace * worldPos;
 gl_Position.z = max(gl_Position.z, -gl_Position.w);  // never in front of the near plane
 ```
 
-## Recap
+## Summary
 
 - Perspective aliasing: the screen needs texels in proportion to 1/distance.
 - Practical split: mix uniform and log with λ.
 - Fit a bounding sphere per slice, then snap to texels.
 - Pick the cascade by view depth; blend or dither at the seams.
 - Cull per cascade and update far cascades less often.
-
-## Shot list and further reading
-
-- Debug view tinting each cascade a different colour, on a long road.
-- The same scene with one map and with four, same total memory.
-- Camera rotating on the spot with tight-box fitting, then sphere fitting.
-- A slow walk across a split with and without the blend band.
-- Screen recording of this page's demo for the split scheme section.
-- Zhang et al., Parallel-Split Shadow Maps (2006).
-- Microsoft, Cascaded Shadow Maps (DirectX documentation).
-- Valient, Stable Rendering of Cascaded Shadow Maps, ShaderX6.

@@ -11,11 +11,7 @@ image: "/images/guides/fft-ocean.png"
 
 Real seas are the sum of countless waves with different lengths, directions and speeds. Tessendorf's method draws their sizes from an ocean spectrum, moves each one at the speed physics gives it, and adds them all up with an inverse fast Fourier transform. This demo runs a real 64 by 64 FFT in your browser.
 
-**Length:** 17 to 20 minutes, 6 milestones · **Audience:** Knows what a sine wave and a complex number are · **Builds on:** The Fresnel water video, Fourier series intuition
-
-> Hook, 0:00 to 1:00. A patch of sea moving in a way no hand-placed sine waves manage: groups of waves build and fade, and steep crests lean forward. Raise the wind and the swell grows. Say: "Every film ocean since Titanic starts from this idea, and it runs in a browser tab."
-
-[Open the interactive version of this guide](/guides/fft-ocean.html), with every slider and demo live.
+[Open the interactive version of this article](/guides/fft-ocean.html), with every slider and demo live.
 
 ## One frame of an FFT ocean
 
@@ -27,13 +23,9 @@ The spectrum is generated once. Every frame only advances phases and runs the in
 
 ## Start from a sum of waves
 
-*Milestone 1, about 2:30*
-
-The Fresnel water video summed five sine waves. Real seas need thousands, each with its own direction, wavelength, height and phase. Summing them directly per vertex is too slow. Two insights fix that: physics tells us which waves to use and how fast they move, and the FFT adds them all up in N log N time.
+The Fresnel water article summed five sine waves. Real seas need thousands, each with its own direction, wavelength, height and phase. Summing them directly per vertex is too slow. Two insights fix that: physics tells us which waves to use and how fast they move, and the FFT adds them all up in N log N time.
 
 ## An ocean spectrum says how big each wave is
-
-*Milestone 2, about 3:00*
 
 Oceanographers measured how wave energy depends on wavelength and wind. Tessendorf (2001) used the Phillips spectrum: energy grows with wind speed, peaks at a wavelength set by it (L = V² / g), and is strongest along the wind direction. Multiply its square root by Gaussian random numbers and you have one random sea.
 
@@ -51,8 +43,6 @@ float phillips(vec2 k, vec2 windDir, float V) {
 
 ## Each wave moves at its own speed
 
-*Milestone 3, about 2:00*
-
 In deep water a wave of wavenumber k travels with angular frequency ω = √(g k): long waves are faster. Each frame, rotate each complex amplitude by ωt. Pairing k with −k keeps the result real. That mix of speeds is what makes wave groups form and fade, which hand-made sine sums miss.
 
 ```cpp
@@ -62,8 +52,6 @@ complex h = h0[k] * cexp(i * w * t) + conj(h0[-k]) * cexp(-i * w * t);
 ```
 
 ## The inverse FFT adds them all up
-
-*Milestone 4, about 3:00*
 
 The height at every grid point is the sum over all waves of h(k,t)·e^(ik·x). That is exactly an inverse discrete Fourier transform. The FFT computes all N² points in N² log N operations instead of N⁴: for 256², about half a million operations instead of four billion.
 
@@ -84,8 +72,6 @@ for (int len = 2; len <= N; len <<= 1) {
 
 ## Choppy waves: move points sideways
 
-*Milestone 5, about 2:00*
-
 Pure height fields give round, sine-like crests. Real crests are sharp and troughs are wide. Tessendorf's fix: also displace each point horizontally by −i k/|k| × h, another pair of FFTs. Points crowd together at crests and spread out in troughs. Push choppiness in the demo. Too much and the surface folds through itself: the Jacobian of the displacement goes negative, which is also a good place to spawn foam.
 
 ```cpp
@@ -98,26 +84,14 @@ float foam = saturate(-J + bias);
 
 ## Normals, tiling and cascades
 
-*Milestone 6, about 2:00*
-
 - Slopes come from more FFTs of i k × h, or finite differences of the height map, then the normal feeds the same Fresnel shading as our pond.
 - The result tiles seamlessly, so one patch covers the whole sea. Tiling shows from above; fix it with two or three cascades of different patch sizes added together (as in Sea of Thieves and Atlas).
 - Far away, fade the geometry and keep only the normal map.
 
-## Recap
+## Summary
 
 - A sea is a sum of many waves.
 - The Phillips spectrum gives each wave its size from the wind.
 - ω = √(gk): each wave advances at its own speed.
 - An inverse FFT adds all waves at all points at once.
 - Horizontal displacement makes choppy crests; cascades hide tiling.
-
-## Shot list and further reading
-
-- Real ocean footage from a boat.
-- The demo at low and high wind.
-- Choppiness pushed until the surface folds.
-- A tiled patch from above, then with two cascades.
-- Tessendorf, Simulating Ocean Water (SIGGRAPH course notes, 2001).
-- Horvath, Empirical Directional Wave Spectra for Computer Graphics (DigiPro 2015).
-- Flügge, Realtime GPGPU FFT Ocean Water Simulation (2017).
